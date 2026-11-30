@@ -3196,32 +3196,40 @@ const W=28,H=22,T=16,VW=11,VH=9;
 const TD={on:false,fight:false,fz:null};
 const hd={on:false,hold:false,acc:0,t:0,x:0,y:0};
 const joy={on:false,x:0,y:0,m:0};
-let map,objs,zs,pl,path=[],pending=null,last=0,steps=0,raf=0,cvs,ctx,cam={x:0,y:0},tm=0;
-const SOLID=new Set(['#','t','C','S','B','K','X']);
+let bl=[],map,objs,zs,pl,path=[],pending=null,last=0,steps=0,raf=0,cvs,ctx,cam={x:0,y:0},tm=0;
+const SOLID=new Set(['#','t','C','S','B','K','X','R']);
 const ONAME={S:'서랍장',B:'침대 옆',K:'수납장',X:'낡은 상자'};
-function build(){
- map=Array.from({length:H},()=>Array(W).fill('g'));
+const CFG={housing:{t:'주택가',g:'#6f8f5a',w:'#8c4a3f',wl:'#a85d4f',wd:'#6e3a31',r1:'#5a3a3a',r2:'#6e4646',r3:'#3f2828',x:'낡은 상자',z:3},
+store:{t:'상가 거리',g:'#7d8a6a',w:'#4f6a86',wl:'#6584a3',wd:'#3a5068',r1:'#3a4658',r2:'#4a586c',r3:'#2a3342',x:'물류 상자',z:3},
+hospital:{t:'병원 부지',g:'#7a9a88',w:'#b9c6c6',wl:'#d3dede',wd:'#8a9a9a',r1:'#6f8a8a',r2:'#819c9c',r3:'#506868',x:'의료 폐기 상자',z:4},
+military:{t:'군사 기지',g:'#868a60',w:'#5c6a4a',wl:'#72825c',wd:'#44503a',r1:'#3e4832',r2:'#4c583e',r3:'#2c3424',x:'보급 상자',z:5},
+lab:{t:'연구 단지',g:'#667a82',w:'#5a5f78',wl:'#70769a',wd:'#444862',r1:'#363a52',r2:'#444964',r3:'#272a3c',x:'샘플 상자',z:6}};
+let C=CFG.housing,rk='housing';
+const ri2=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function gen(){
+ map=Array.from({length:H},()=>Array(W).fill('g'));bl=[];
  const R=(x,y,w,h,c)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)map[j][i]=c};
  R(0,0,W,1,'t');R(0,H-1,W,1,'t');R(0,0,1,H,'t');R(W-1,0,1,H,'t');
  R(1,11,W-2,1,'p');R(1,12,W-2,3,'r');R(1,15,W-2,1,'p');
- const house=(x,y,w,h,dX,top,list)=>{R(x,y,w,h,'#');R(x+1,y+1,w-2,h-2,'f');const dy=top?y:y+h-1;map[dy][dX]='d';map[dy][dX+1]='d';list.forEach(([i,j,c])=>{map[j][i]=c})};
- house(2,2,8,6,5,false,[[3,3,'S'],[8,3,'K'],[3,5,'B'],[7,6,'S']]);
- house(11,2,8,6,14,false,[[12,3,'K'],[17,3,'S'],[15,5,'S'],[12,6,'K']]);
- house(20,2,6,6,22,false,[[21,3,'S'],[24,3,'B'],[23,5,'S'],[24,6,'K']]);
- house(3,16,7,5,5,true,[[4,17,'S'],[8,17,'K'],[5,19,'B']]);
- house(16,16,8,5,19,true,[[17,17,'K'],[22,17,'S'],[19,19,'S'],[22,19,'B']]);
- [5,6,14,15,22,23].forEach(x=>{for(let y=8;y<=10;y++)map[y][x]='p'});
- [[10,9],[19,9],[26,9],[12,18],[14,20],[25,18],[1,18]].forEach(([x,y])=>{map[y][x]='t'});
- [[6,13],[7,13],[20,12],[21,12]].forEach(([x,y])=>{map[y][x]='C'});
- [[12,10],[24,9],[2,10],[15,18]].forEach(([x,y])=>{map[y][x]='X'});
+ const house=(x,y,w,h,dX,top)=>{R(x,y,w,h,'#');R(x+1,y+1,w-2,h-2,'R');const dy=top?y:y+h-1;map[dy][dX]='d';map[dy][dX+1]='d';bl.push({dx:dX,dy,top,seen:0,done:false,total:({housing:ri2(3,4),store:4,hospital:4,military:5,lab:3})[rk]});if(!top)for(let yy=dy+1;yy<=10;yy++){map[yy][dX]='p';map[yy][dX+1]='p'}};
+ let x=1+ri2(1,2);for(;;){const w=ri2(5,8);if(x+w>26)break;house(x,2,w,ri2(5,6),x+ri2(1,w-3),false);x+=w+ri2(1,2)}
+ x=1+ri2(1,3);for(;;){const w=ri2(5,8);if(x+w>26)break;house(x,16,w,5,x+ri2(1,w-3),true);x+=w+ri2(1,2)}
+ for(let k=0;k<14;k++){const a=ri2(1,26),b=ri2(1,20);if(map[b][a]==='g')map[b][a]='t'}
+ const cols=new Set();while(cols.size<4)cols.add(ri2(2,25));cols.forEach(c=>{map[ri2(12,14)][c]='C'});
+ for(let k=0,n=0;k<200&&n<4;k++){const a=ri2(1,26),b=ri2(1,20);if(map[b][a]==='g'){map[b][a]='X';n++}}
  objs=[];for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(ONAME[map[j][i]])objs.push({x:i,y:j,c:map[j][i],done:false})}
+function genOk(){if(bl.length<5||objs.length<4)return false;const seen=new Set(['13,11']),q=[[13,11]];while(q.length){const [a,b]=q.shift();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=a+dx,ny=b+dy,k=nx+','+ny;if(seen.has(k)||!map[ny]||!map[ny][nx]||SOLID.has(map[ny][nx]))continue;seen.add(k);q.push([nx,ny])}}
+ if(!bl.every(b=>seen.has(b.dx+','+b.dy)&&seen.has((b.dx+1)+','+b.dy)))return false;
+ return objs.every(o=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>seen.has((o.x+dx)+','+(o.y+dy))))}
+function build(){for(let t=0;t<60;t++){gen();if(genOk())return}}
+function zpos(n){const c=[];for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const t=map[j][i];if((t==='g'||t==='r'||t==='p')&&Math.hypot(i-13.5,j-11.5)>=7)c.push([i,j])}for(let k=c.length-1;k>0;k--){const r=ri2(0,k);[c[k],c[r]]=[c[r],c[k]]}return c.slice(0,n)}
 const walk=(x,y)=>{const c=map[Math.floor(y)]&&map[Math.floor(y)][Math.floor(x)];return !!c&&!SOLID.has(c)};
 const wt=(i,j)=>{const c=map[j]&&map[j][i];return !!c&&!SOLID.has(c)};
 function bfs(sx,sy,gx,gy){if(sx===gx&&sy===gy)return[];const prev=new Map(),q=[[sx,sy]];prev.set(sx+','+sy,null);
  while(q.length){const [x,y]=q.shift();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(prev.has(k)||!wt(nx,ny))continue;prev.set(k,[x,y]);if(nx===gx&&ny===gy){const p=[];let c=[nx,ny];while(c&&!(c[0]===sx&&c[1]===sy)){p.unshift(c);c=prev.get(c[0]+','+c[1])}return p}q.push([nx,ny])}}
  return null}
 function say(t){const m=g('tdMsg');if(m)m.textContent=t;const d=g('sceneDesc');if(d)d.textContent=t}
-function prog(){const dn=objs.filter(o=>o.done).length,p=Math.round(dn/objs.length*100);g('exploreFill').style.width=p+'%';g('scenePercent').textContent=p+'%'}
+function prog(){const dn=objs.filter(o=>o.done).length+bl.filter(b=>b.done).length,p=Math.round(dn/(objs.length+bl.length)*100);g('exploreFill').style.width=p+'%';g('scenePercent').textContent=p+'%'}
 function searchObj(o){if(o.done)return say('이미 조사한 곳이다.');o.done=true;S.fatigue=Math.min(100,S.fatigue+1.8);tick();prog();if(S.hp<=0)return;
  try{window.pxAchBump&&pxAchBump('search');window.pxEvent&&pxEvent('search')}catch(e){}
  if(rnd()<activeRegion.enemy*.34){say(ONAME[o.c]+'을(를) 뒤지는 순간, 안쪽에서 감염체가 튀어나왔다!');TD.fz=null;TD.fight=true;if(!startAmbush())TD.fight=false;return}
@@ -3241,6 +3249,13 @@ function kbTyping(e){const t=e.target;return !!t&&(/^(INPUT|TEXTAREA|SELECT)$/.t
 addEventListener('keydown',e=>{const k=KMAP[e.code];if(!k||!TD.on||e.ctrlKey||e.metaKey||e.altKey||kbTyping(e))return;KB[k]=1;if(e.code.indexOf('Arrow')===0)e.preventDefault()});
 addEventListener('keyup',e=>{const k=KMAP[e.code];if(k)KB[k]=0});
 addEventListener('blur',()=>{KB.w=KB.a=KB.s=KB.d=0});
+function doorChk(){if(TD.in||!TD.on||S.hp<=0||enemy||isBusy())return;const tx=Math.floor(pl.x),ty=Math.floor(pl.y);if(!map[ty]||map[ty][tx]!=='d')return;const b=bl.find(q=>q.dy===ty&&(tx===q.dx||tx===q.dx+1));if(!b)return;
+ if(b.done){say('이미 샅샅이 뒤진 건물이다.');return}
+ TD.in=b;path=[];pending=null;KB.w=KB.a=KB.s=KB.d=0;joy.on=false;joy.m=0;cancelAnimationFrame(raf);TD.on=false;document.body.classList.remove('tdOn');const w=g('tdWrap');if(w)w.style.display='none';b.title=g('sceneTitle').textContent;
+ window.__hz.enter(b.seen,(seen,fl)=>exitB(b,seen,fl),rk,b.total,b.floor)}
+function exitB(b,seen,fl){b.seen=seen;b.floor=fl||1;if(rk==='lab'?(b.floor>1&&seen>=3):seen>=b.total)b.done=true;TD.in=null;TD.on=true;pl.x=b.dx+1;pl.y=b.top?b.dy-.5:b.dy+1.5;path=[];pending=null;
+ const w=g('tdWrap');if(w)w.style.display='';document.body.classList.add('tdOn');g('sceneTitle').textContent=b.title||'';prog();say(b.done?'건물 안을 다 뒤지고 밖으로 나왔다.':'밖으로 나왔다. 아직 덜 뒤진 건물이다.');
+ cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
 function update(dt){
  const kx=KB.d-KB.a,ky=KB.s-KB.w,kbm=!!(kx||ky);
  if(kbm||(joy.on&&joy.m>.18)){path=[];pending=null;const dx=kbm?kx:joy.x,dy=kbm?ky:joy.y,mm=kbm?1:joy.m,d=Math.hypot(dx,dy)||1;
@@ -3249,6 +3264,7 @@ function update(dt){
   if(dx<-.01)pl.f=-1;else if(dx>.01)pl.f=1;pl.mv=true;
   if(d<=sp){pl.x=nx;pl.y=ny;path.shift();steps++;if(steps%3===0){S.fatigue=Math.min(100,S.fatigue+.3);tick()}if(!path.length&&pending){const o=pending;pending=null;searchObj(o)}}
   else{pl.x+=dx/d*sp;pl.y+=dy/d*sp}}else pl.mv=false;
+ doorChk();
  if(S.hp<=0||enemy)return;
  for(const z of zs){if(!z.alive)continue;z.cd=Math.max(0,z.cd-dt);const dx=pl.x-z.x,dy=pl.y-z.y,d=Math.hypot(dx,dy)||1;
   if(d<4.5&&z.cd<=0){z.mvg=true;mvE(z,dx/d*1.5*dt,dy/d*1.5*dt)}
@@ -3259,7 +3275,7 @@ function spr0(x,y,k,f){const R=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.r
  if(k==='p'){R(3,0,6,3,'#4a2e22');R(3,3,6,4,'#f0c8a0');R(4,4,1,1,'#222');R(7,4,1,1,'#222');R(2,7,8,5,'#c9423b');R(0,8,2,4,'#6b7d1f');R(3,12,2,2+(f?1:0),'#3a3a4a');R(7,12,2,2+(f?0:1),'#3a3a4a')}
  else{R(3,0,6,3,'#4a4a3a');R(3,3,6,4,'#7aa860');R(4,4,1,1,'#d22');R(7,4,1,1,'#d22');R(2,7,8,5,'#6a5a7a');R(0,7,2,3,'#7aa860');R(10,7,2,3,'#7aa860');R(3,12,2,2+(f?1:0),'#4a3a4a');R(7,12,2,2+(f?0:1),'#4a3a4a')}}
 function tile0(c,i,j,X,Y){const f=(col,a,b,w,h)=>{ctx.fillStyle=col;ctx.fillRect(X+a,Y+b,w,h)};
- const grass=()=>{f('#6f8f5a',0,0,T,T);if((i*7+j*13)%5===0){f('#5f8050',3,4,2,2);f('#5f8050',10,10,2,2)}if((i*3+j*5)%7===0)f('#86a56c',8,3,2,1)};
+ const grass=()=>{f(C.g,0,0,T,T);if((i*7+j*13)%5===0){f('#5f8050',3,4,2,2);f('#5f8050',10,10,2,2)}if((i*3+j*5)%7===0)f('#86a56c',8,3,2,1)};
  const floor=()=>{f('#c9a073',0,0,T,T);f('#b88f63',0,(j%2)*8+7,T,1);f('#b88f63',(i%2)*8+4,0,1,T)};
  const road=()=>{f('#4b4f58',0,0,T,T);if(j===13&&i%2===0)f('#d8cfa0',2,7,12,2);f('#434750',(i*5)%12,(j*3)%12,3,2)};
  switch(c){
@@ -3267,8 +3283,9 @@ function tile0(c,i,j,X,Y){const f=(col,a,b,w,h)=>{ctx.fillStyle=col;ctx.fillRect
  case 'r':road();break;
  case 'p':f('#a8a196',0,0,T,T);f('#948d82',0,15,T,1);f('#948d82',15,0,1,T);break;
  case 'f':floor();break;
+ case 'R':f(C.r1,0,0,T,T);f(C.r2,0,0,T,7);f(C.r3,0,7,T,1);f(C.r3,(j%2)*8,0,1,7);f(C.r3,((j+1)%2)*8,8,1,8);f(C.r3,0,15,T,1);break;
  case 'd':floor();f('#e0c49a',0,0,T,T);f('#8a5a3a',2,12,12,3);break;
- case '#':f('#8c4a3f',0,0,T,T);f('#a85d4f',0,0,T,3);f('#6e3a31',0,7,T,1);f('#6e3a31',(j%2)*8,0,1,7);f('#6e3a31',((j+1)%2)*8,8,1,8);break;
+ case '#':f(C.w,0,0,T,T);f(C.wl,0,0,T,3);f(C.wd,0,7,T,1);f(C.wd,(j%2)*8,0,1,7);f(C.wd,((j+1)%2)*8,8,1,8);break;
  case 't':grass();f('rgba(0,0,0,.25)',2,13,12,3);f('#5a3a2a',7,9,3,6);f('#3f6b3c',2,0,12,11);f('#4f8148',4,1,6,5);f('#2f5530',2,8,12,3);break;
  case 'C':road();f('rgba(0,0,0,.3)',0,13,T,3);f('#c9423b',0,4,T,9);f('#8a2e29',0,11,T,2);f('#cfe3e6',2,5,5,4);f('#cfe3e6',9,5,5,4);f('#222',2,12,3,3);f('#222',11,12,3,3);break;
  case 'S':floor();f('#8a5a3a',1,3,14,11);f('#a0704a',1,3,14,2);f('#6a4326',2,7,12,1);f('#6a4326',2,11,12,1);f('#e0b23e',7,5,2,1);f('#e0b23e',7,9,2,1);break;
@@ -3306,6 +3323,7 @@ function drawScene(){
  const i0=Math.floor(cam.x/T),j0=Math.floor(cam.y/T);
  for(let j=j0;j<=j0+VH&&j<H;j++)for(let i=i0;i<=i0+VW&&i<W;i++)tile(map[j][i],i,j,i*T-cam.x,j*T-cam.y);
  for(const o of objs){const X=o.x*T-cam.x,Y=o.y*T-cam.y;if(X<-T||Y<-T||X>VW*T||Y>VH*T)continue;if(o.done){ctx.fillStyle='rgba(10,10,20,.5)';ctx.fillRect(X,Y,T,T)}else if(Math.sin(tm*4+o.x)>0){ctx.fillStyle='#f5d36a';ctx.fillRect(X+12,Y+1,3,3)}}
+ for(const b of bl){if(b.done)continue;const X=b.dx*T-cam.x,Y=b.dy*T-cam.y;if(X<-2*T||Y<-T||X>VW*T||Y>VH*T)continue;if(Math.sin(tm*5)>-.2){ctx.fillStyle='#f5d36a';const yy=b.top?Y+T:Y-5;ctx.fillRect(X+T-3,yy,6,2);ctx.fillRect(X+T-2,yy+(b.top?-2:2),4,2);ctx.fillRect(X+T-1,yy+(b.top?-4:4),2,2)}}
  const ents=[{y:pl.y,k:'p',x:pl.x,m:pl.mv}];zs.forEach(z=>{if(z.alive)ents.push({y:z.y,k:'z',x:z.x,m:z.mvg,v:zs.indexOf(z)})});ents.sort((a,b)=>a.y-b.y);
  for(const e of ents){const f=e.m&&Math.floor(tm*7)%2===0;spr(e.x*T-cam.x-6,e.y*T-cam.y-14,e.k,f,e.v||0)}
  ctx.fillStyle='rgba(18,22,60,.22)';ctx.fillRect(0,0,VW*T,VH*T);
@@ -3316,9 +3334,9 @@ function frame(t){if(!TD.on)return;raf=requestAnimationFrame(frame);const dt=Mat
  if(!enemy&&TD.fight){TD.fight=false;const z=TD.fz;if(z&&z.alive)z.cd=5;TD.fz=null}
  if(!isBusy())update(dt);
  if(V==='map')drawScene()}
-function tdStart(){TD.on=true;TD.fight=false;TD.fz=null;clearInterval(exploreTimer);exploreTimer=null;explorePaused=true;eventBusy=false;
+function tdStart(key){rk=CFG[key]?key:'housing';C=CFG[rk];ONAME.X=C.x;TD.in=null;TD.on=true;TD.fight=false;TD.fz=null;clearInterval(exploreTimer);exploreTimer=null;explorePaused=true;eventBusy=false;
  build();pl={x:13.5,y:11.5,f:1,mv:false};path=[];pending=null;steps=0;
- zs=[[22,13],[6,4],[12,18]].map(([x,y])=>({x:x+.5,y:y+.5,wt:Math.random()*2,dx:0,dy:0,cd:0,alive:true,mvg:false}));
+ zs=zpos(C.z).map(([x,y])=>({x:x+.5,y:y+.5,wt:Math.random()*2,dx:0,dy:0,cd:0,alive:true,mvg:false}));
  let wrap=g('tdWrap');if(!wrap){wrap=document.createElement('div');wrap.id='tdWrap';wrap.innerHTML=`<div id=tdBox><canvas id=tdCv width=${VW*T} height=${VH*T}></canvas><div id=tdJoy><i id=tdKnob></i></div></div><div id=tdMsg></div>`;g('interiorRoom').insertAdjacentElement('afterend',wrap);cvs=g('tdCv');
   cvs.addEventListener('pointerdown',e=>{if(isBusy())return;hd.on=true;hd.hold=false;hd.t=performance.now();hd.x=e.clientX;hd.y=e.clientY;try{cvs.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
   cvs.addEventListener('pointermove',e=>{if(hd.on){hd.x=e.clientX;hd.y=e.clientY}});
@@ -3332,11 +3350,12 @@ function tdStart(){TD.on=true;TD.fight=false;TD.fz=null;clearInterval(exploreTim
   const je=()=>{joy.on=false;joy.m=0;joy.x=0;joy.y=0;kn.style.transform='translate(0,0)'};
   jy.addEventListener('pointerup',je);jy.addEventListener('pointercancel',je)}
  wrap.style.display='';cvs=g('tdCv');ctx=cvs.getContext('2d');ctx.imageSmoothingEnabled=false;
- document.body.classList.add('tdOn');prog();KB.w=KB.a=KB.s=KB.d=0;say(matchMedia('(hover:hover) and (pointer:fine)').matches?'주택가 거리. WASD·방향키로 걸어요. 가구는 클릭해서 조사해요. 감염체를 조심!':'주택가 거리. 왼쪽 아래 조이스틱으로 걸어요. 가구는 톡! 눌러 조사해요. 감염체를 조심!');
+ document.body.classList.add('tdOn');prog();KB.w=KB.a=KB.s=KB.d=0;say(matchMedia('(hover:hover) and (pointer:fine)').matches?C.t+'. WASD·방향키로 걸어요. 건물 입구(노란 화살표)에 몸이 닿으면 안으로 들어가요. 감염체를 조심!':C.t+'. 왼쪽 아래 조이스틱으로 걸어요. 건물 입구(노란 화살표)에 닿으면 안으로 들어가요. 감염체를 조심!');
  cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
-function tdStop(){TD.on=false;KB.w=KB.a=KB.s=KB.d=0;cancelAnimationFrame(raf);document.body.classList.remove('tdOn');const w=g('tdWrap');if(w)w.style.display='none'}
+window.__TD={pl:()=>pl,bl:()=>bl,TD,zs:()=>zs};
+function tdStop(){TD.in=null;TD.on=false;KB.w=KB.a=KB.s=KB.d=0;cancelAnimationFrame(raf);document.body.classList.remove('tdOn');const w=g('tdWrap');if(w)w.style.display='none'}
 const _re=runExplore;runExplore=function(){if(TD.on)return;return _re.apply(this,arguments)};
-const _br=beginRegion;beginRegion=function(key){const r=_br.apply(this,arguments);try{if(key==='housing'&&activeRegion)tdStart();else tdStop()}catch(e){console.error(e)}return r};
+const _br=beginRegion;beginRegion=function(key){const r=_br.apply(this,arguments);try{if(activeRegion&&CFG[key])tdStart(key);else tdStop()}catch(e){console.error(e)}return r};
 const _ff=finishFight;finishFight=function(){const z=TD.fz;const r=_ff.apply(this,arguments);if(TD.on&&z){z.alive=false;TD.fz=null;TD.fight=false}return r};
 })();
 </script>
@@ -3391,6 +3410,12 @@ const WT=[['ward',30],['office',20],['storage',16],['pharm',14],['empty',12],['a
 const RN={ward:'병실',office:'진료실',storage:'창고',pharm:'약품실',empty:'빈 방'};
 const RO={ward:[['bed','병상'],['cab','약품장']],office:[['desk','진료 책상'],['cab','서류함']],storage:[['crate','의료 상자'],['crate','낡은 상자'],['cart','운반 카트']],pharm:[['cab','약품장'],['cab','냉장 보관함'],['cart','처치 카트']],empty:[]};
 const SZ={bed:[44,20],cab:[26,46],cart:[26,22],desk:[44,24],crate:[24,22]};
+const HRN={ward:'침실',office:'서재',storage:'창고방',pharm:'부엌',empty:'빈 방'};const HRO={ward:[['bed','침대'],['cab','서랍장']],office:[['desk','낡은 책상'],['cab','수납장']],storage:[['crate','낡은 상자'],['crate','잡동사니 상자'],['cart','손수레']],pharm:[['cab','찬장'],['cab','냉장고'],['cart','조리 카트']],empty:[]};const HK={housing:{n:HRN,o:HRO,t:'주택'},
+store:{t:'상점',n:{ward:'매장 홀',office:'사무실',storage:'물류 창고',pharm:'계산대 뒤',empty:'빈 방'},o:{ward:[['cab','진열대'],['cab','냉장 진열대'],['cart','쇼핑 카트']],office:[['desk','점장 책상'],['cab','서류함']],storage:[['crate','물류 상자'],['crate','음료 상자'],['cart','운반 카트']],pharm:[['cab','선반'],['desk','계산대']],empty:[]}},
+hospital:{n:RN,o:RO,t:'병동'},
+military:{t:'군사 건물',n:{ward:'병영 막사',office:'지휘실',storage:'보급 창고',pharm:'무기고',empty:'빈 방'},o:{ward:[['bed','군용 침상'],['cab','사물함']],office:[['desk','작전 책상'],['cab','서류함']],storage:[['crate','보급 상자'],['crate','탄약 상자'],['cart','운반 카트']],pharm:[['cab','무기 보관함'],['cab','장비함'],['cart','탄약 카트']],empty:[]}},
+lab:{t:'연구동',n:{ward:'실험실',office:'연구원 사무실',storage:'샘플 보관실',pharm:'시약실',empty:'빈 방'},o:{ward:[['desk','실험대'],['cab','시약장']],office:[['desk','연구 책상'],['cab','자료함']],storage:[['crate','샘플 상자'],['cab','냉동 보관함'],['cart','운반 카트']],pharm:[['cab','시약장'],['cab','냉장 보관함'],['cart','실험 카트']],empty:[]}}};
+const HALL={housing:1,store:1},hkk=()=>HK[HZ.hk]||HK.housing,flN=()=>HZ.house&&HZ.hk==='lab'&&HZ.floor>1?'지하 '+(HZ.floor-1)+'층':HZ.floor+'층';const rnT=t=>(HZ.house?hkk().n:RN)[t],roT=t=>(HZ.house?hkk().o:RO)[t];
 const pickType=()=>{let r=Math.random()*WT.reduce((a,b)=>a+b[1],0);for(const [t,w] of WT){r-=w;if(r<0)return t}return 'empty'};
 const KS={},KM={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
 function spawn(){HZ.px=100;HZ.fy=148;HZ.tg=null;HZ.lock=.5;HZ.mv=false;HZ.near=null}
@@ -3458,7 +3483,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyR'&&lopen()&&!e.repeat){e.stopImm
 addEventListener('contextmenu',e=>{if(!lopen())return;e.preventDefault();e.stopPropagation();if(LDR&&LDR.moved){ldrotate();return}const el=e.target.closest&&e.target.closest('.item');if(el&&el._o){LSEL=el._o;lrot()}},true);
 function say(t){const m=g('hzMsg');if(m)m.textContent=t;const d=g('sceneDesc');if(d)d.textContent=t}
 function prog(){const p=Math.min(100,Math.round(HZ.seen/HZ.total*100));g('exploreFill').style.width=p+'%';g('scenePercent').textContent=p+'%'}
-function newCorr(){HZ.scene='corr';HZ.room=null;spawn();HZ.doors=[{side:'L',t1:.16,t2:.4},{side:'R',t1:.46,t2:.7},{side:'F'}].map(d=>({...d,type:pickType(),hint:null,used:false}));if(HZ.doors.every(d=>d.type==='ambush'))HZ.doors[0].type='ward';if(HZ.seen>=HZ.total&&Math.random()<.75)HZ.doors[Math.floor(Math.random()*3)].type='stairs'}
+function newCorr(){HZ.scene='corr';HZ.room=null;spawn();const hall=HZ.house&&HALL[HZ.hk];HZ.doors=(hall?[{side:'L',t1:.06,t2:.26},{side:'L',t1:.34,t2:.54},{side:'R',t1:.06,t2:.26},{side:'R',t1:.34,t2:.54},{side:'F'}]:[{side:'L',t1:.16,t2:.4},{side:'R',t1:.46,t2:.7},{side:'F'}]).map(d=>({...d,type:pickType(),hint:null,used:false}));if(HZ.house&&HZ.hk==='military'&&HZ.seg!==2)HZ.doors[2].type='turn';if(HZ.doors.every(d=>d.type==='ambush'))HZ.doors[0].type='ward';if((!HZ.house||(HZ.hk==='lab'&&HZ.floor===1))&&HZ.seen>=HZ.total&&Math.random()<.75)HZ.doors[Math.floor(Math.random()*3)].type='stairs'}
 function doorPoly(d,G){const {x0,x1,y0,y1}=G;if(d.side==='F'){const w=22,h=42,cx=100;return [[cx-w/2,y1-h],[cx+w/2,y1-h],[cx+w/2,y1],[cx-w/2,y1]]}
  const left=d.side==='L',X=t=>left?L(0,x0,t):L(CW,x1,t),B=t=>L(CH,y1,t),Tp=t=>L(0,y0,t),D=t=>B(t)-(B(t)-Tp(t))*.68;
  return [[X(d.t1),D(d.t1)],[X(d.t2),D(d.t2)],[X(d.t2),B(d.t2)],[X(d.t1),B(d.t1)]]}
@@ -3501,16 +3526,16 @@ function hudFit(){const tx=g('hzTx');if(!tx||!cvs)return null;const dpr=Math.min
 function hudDraw(){const f=hudFit();if(!f)return;const t=f.tx.getContext('2d');t.setTransform(f.k,0,0,f.k,0,0);t.clearRect(0,0,CW,CH);t.textBaseline='middle';
  const txt=(s,x,y,sz,c,al)=>{t.font=sz+'px '+HFF;t.textAlign=al||'left';t.fillStyle=c;t.fillText(s,x,y)},
  _u=0;
- const rn=HZ.scene==='corr'?'복도':(HZ.room?RN[HZ.room.type]:''),perks=Object.values(HZ.perk).reduce((a,b)=>a+b,0),ai=HZ.anx>=70?['위험','#c040d8']:HZ.anx>=40?['높음','#9a5ab0']:['안정','#3f8a48'],inf=g('hzInfo'),stt=g('hzStats'),
+ const rn=HZ.scene==='corr'?(HZ.house&&HALL[HZ.hk]?'홀':HZ.house&&HZ.hk==='military'&&HZ.seg===2?'꺾인 복도':'복도'):(HZ.room?rnT(HZ.room.type):''),perks=Object.values(HZ.perk).reduce((a,b)=>a+b,0),ai=HZ.anx>=70?['위험','#c040d8']:HZ.anx>=40?['높음','#9a5ab0']:['안정','#3f8a48'],inf=g('hzInfo'),stt=g('hzStats'),
  setH=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
- setH(inf,`<b>${HZ.floor}층 · ${rn}</b><span>탐색 ${Math.min(HZ.seen,HZ.total)}/${HZ.total}</span><span>능력 ${perks}개</span><span style="color:${ai[1]}">불안 ${ai[0]}</span>`);
+ setH(inf,`<b>${flN()} · ${rn}</b><span>탐색 ${Math.min(HZ.seen,HZ.total)}/${HZ.total}</span><span>능력 ${perks}개</span><span style="color:${ai[1]}">불안 ${ai[0]}</span>`);
  setH(stt,[['체력',S.hp,S.hp<30?'#ff5a4a':'#c9423b'],['불안',HZ.anx,HZ.anx>=70?'#e07af0':'#b06ad0'],['피로',S.fatigue,'#b8975a'],['허기',S.food,'#d6a34a'],['갈증',S.water,'#5b8ec9']].map(([l,v,c])=>`<div><p><span>${l}</span><em>${Math.round(v)}</em></p><i><u style="width:${Math.max(0,Math.min(100,v))}%;background:${c}"></u></i></div>`).join(''));
  if(HZ.scene==='room'&&HZ.near&&!HZ.near.done&&!busy()){const it=HZ.near,[x,y,w]=it.r,s='뒤지기 [E]';t.font='7px '+HFF;t.textAlign='center';const tw=t.measureText(s).width+8;t.fillStyle='rgba(10,6,12,.88)';t.fillRect(x+w/2-tw/2,y-15,tw,11);t.strokeStyle='#f5d36a';t.lineWidth=.6;t.strokeRect(x+w/2-tw/2+.3,y-14.7,tw-.6,10.4);t.fillStyle='#f5d36a';t.fillText(s,x+w/2,y-9.3)}}
 function busy(){const a=g('ambush'),em=g('eventModal'),sm=g('slotM');return lopen()||V!=='map'||!!enemy||S.hp<=0||(a&&a.style.display!=='none'&&a.style.display!=='')||(em&&em.style.display==='flex')||(sm&&sm.classList.contains('on'))}
 function ambush(msg){HZ.shake=.5;say(msg);try{window.pxSfx&&pxSfx('hit')}catch(e){}HZ.fight=true;if(!startAmbush())HZ.fight=false;else if(HZ.floor>1&&enemy){const k=1+.2*(HZ.floor-1);enemy.hp=Math.round(enemy.hp*k);enemy.max=enemy.hp;enemy.atk+=HZ.floor-1;try{fightHud()}catch(e){}}}
-function enterRoom(type){HZ.scene='room';spawn();const defs=RO[type];HZ.room={type,items:defs.map(([k,n],i)=>{const [w,h]=SZ[k],cx=RG.x0+(i+1)*(RG.x1-RG.x0)/(defs.length+1);return{k,name:n,done:false,r:[Math.round(cx-w/2),RG.y1-h,w,h]}})};HZ.seen++;prog();
- say(type==='empty'?'텀 빈 방이다… 아무것도 없는 것 같다.':RN[type]+'이다. 너무 조용하다…')}
-function openDoor(d){d.used=true;S.fatigue=Math.min(100,S.fatigue+1);tick();HZ.anx=Math.min(100,HZ.anx+ax(6));if(S.hp<=0)return;if(d.type==='stairs'){stairs(d);return}
+function enterRoom(type){HZ.scene='room';spawn();const defs=roT(type);HZ.room={type,items:defs.map(([k,n],i)=>{const [w,h]=SZ[k],cx=RG.x0+(i+1)*(RG.x1-RG.x0)/(defs.length+1);return{k,name:n,done:false,r:[Math.round(cx-w/2),RG.y1-h,w,h]}})};HZ.seen++;prog();
+ say(type==='empty'?'텀 빈 방이다… 아무것도 없는 것 같다.':rnT(type)+'이다. 너무 조용하다…')}
+function openDoor(d){d.used=true;S.fatigue=Math.min(100,S.fatigue+1);tick();HZ.anx=Math.min(100,HZ.anx+ax(6));if(S.hp<=0)return;if(d.type==='stairs'){stairs(d);return}if(d.type==='turn'){HZ.seg=2;newCorr();say('복도가 모퉁이에서 꺾인다. 안쪽에 새 문들이 보인다.');return}
  if(d.type==='ambush'||rnd()<(.05+HZ.anx/420+.02*(HZ.floor-1))*sf()){HZ.pending=d.type==='ambush'?'empty':d.type;ambush('문을 여는 순간, 어둠 속에서 무언가가 달려든다!');return}
  enterRoom(d.type)}
 function searchItem(it){if(it.done)return say('이미 조사한 곳이다.');if(it.loot){openLoot(it);return}it.done=true;S.fatigue=Math.min(100,S.fatigue+1.8);tick();HZ.anx=Math.min(100,HZ.anx+ax(8));if(S.hp<=0)return;
@@ -3521,31 +3546,33 @@ function searchItem(it){if(it.done)return say('이미 조사한 곳이다.');if(
  if(!it.loot.length){say(it.name+'은(는) 텅 비어 있었다.');return}
  it.done=false;openLoot(it);saveStatus()}
 function listen(){if(busy()||HZ.scene!=='corr')return;S.fatigue=Math.min(100,S.fatigue+.8);HZ.anx=Math.min(100,HZ.anx+ax(3));HZ.doors.forEach(d=>{if(!d.used)d.hint=d.type==='ambush'?(HZ.perk.ear||rnd()<.8?'bad':'ok'):(!HZ.perk.ear&&rnd()<.12?'bad':'ok')});say('숭을 죽이고 귀를 기울였다… 붉은 표시는 수상한 소리가 나는 문이다.')}
-function leave(){if(busy()||HZ.scene!=='room')return;newCorr();HZ.anx=Math.max(0,HZ.anx-4);say(HZ.seen>=HZ.total?'이 층은 거의 다 훑었다. 아래로 가는 계단이 어딘가 있을 것 같다.':'복도로 돌아왔다. 다음 문을 골라야 한다.');if(HZ.seen>0&&HZ.seen%2===0&&!HZ.offered[HZ.seen]){HZ.offered[HZ.seen]=1;offerPerk('방을 살핀 뒤 · 능력 선택')}}
+function leave(){if(busy()||HZ.scene!=='room')return;newCorr();HZ.anx=Math.max(0,HZ.anx-4);say(HZ.house?(HZ.seen>=HZ.total?'건물 안은 거의 다 훑었다. 이제 밖으로 나가도 되겠다.':'복도로 돌아왔다. 다음 문을 골라야 한다.'):HZ.seen>=HZ.total?'이 층은 거의 다 훑었다. 아래로 가는 계단이 어딘가 있을 것 같다.':'복도로 돌아왔다. 다음 문을 골라야 한다.');if(HZ.seen>0&&HZ.seen%2===0&&!HZ.offered[HZ.seen]){HZ.offered[HZ.seen]=1;offerPerk('방을 살핀 뒤 · 능력 선택')}}
 function click(e){if(busy())return;const r=cvs.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*CW,y=(e.clientY-r.top)/r.height*CH;
  if(HZ.scene==='corr'){for(const d of HZ.doors){if(!d.used){const p=doorPoly(d,CG);if(inPoly(p,x,y)){goTo((p[2][0]+p[3][0])/2,(p[2][1]+p[3][1])/2,null);return}}}goTo(x,y,null)}
  else{for(const it of HZ.room.items){if(x>=it.r[0]&&x<=it.r[0]+it.r[2]&&y>=it.r[1]&&y<=it.r[1]+it.r[3]){goTo(it.r[0]+it.r[2]/2,it.r[1]+it.r[3]+16,()=>{if(nearItem()===it)searchItem(it)});return}}goTo(x,y,null)}}
 function frame(t){if(!HZ.on)return;raf=requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;HZ.t+=dt;HZ.shake=Math.max(0,HZ.shake-dt);
  if(!activeRegion){hzStop();return}
  if(!enemy&&HZ.fight){HZ.fight=false;HZ.anx=Math.max(0,HZ.anx-35);if(HZ.perk.adren&&S.hp>0){S.hp=Math.min(100,S.hp+8*HZ.perk.adren);hud()}if(HZ.pending&&S.hp>0){const p=HZ.pending;HZ.pending=null;enterRoom(p);say('간신히 물리친 뒤, 숨을 고르며 방을 살핌다.')}else say('숨을 고른다. 한 고비 넘겼다.')}
- const bl=g('hzL'),bb=g('hzB'),bs=g('hzS');if(bs)bs.style.display=(HZ.scene==='room'&&HZ.near&&!HZ.near.done)?'':'none';if(bl)bl.style.display=HZ.scene==='corr'?'':'none';if(bb)bb.style.display=HZ.scene==='room'?'':'none';
+ const bl=g('hzL'),bb=g('hzB'),bs=g('hzS'),bx=g('hzX');if(bx)bx.style.display=(HZ.house&&HZ.scene==='corr')?'':'none';if(bs)bs.style.display=(HZ.scene==='room'&&HZ.near&&!HZ.near.done)?'':'none';if(bl)bl.style.display=HZ.scene==='corr'?'':'none';if(bb)bb.style.display=HZ.scene==='room'?'':'none';
  {const pk=g('hzPerk');if(!busy()&&!(pk&&pk.classList.contains('on')))walkStep(dt);else HZ.mv=false}
  if(V==='map')draw()}
 const PERKS={sneak:['발소리 죽이기','기습 확률 -25%',3],loot:['약탈자','가구를 뒤질 때 얻는 물건 +1',2],calm:['침착함','불안이 쌓이는 속도 -30%',3],heal:['응급 처치','체력을 바로 25 회복',9],crit:['날카로운 눈','전투 룰렛 CRIT 칸 +1',2],ear:['예민한 귀','귀 기울이기가 정확해져요',1],adren:['아드레날린','전투가 끝나면 체력 +8',2]};
 function ensurePerk(){if(!g('hzPerk')){const d=document.createElement('div');d.id='hzPerk';document.body.appendChild(d)}}
 function showPick(title,body,opts){ensurePerk();const pm=g('hzPerk');pm.innerHTML='<div class=bx><h3>'+title+'</h3>'+(body?'<p>'+body+'</p>':'')+'</div>';const bx=pm.firstChild;opts.forEach(o=>{const b=document.createElement('button');b.innerHTML=o.t+'<small>'+o.d+'</small>';b.onclick=()=>{pm.classList.remove('on');o.f()};bx.appendChild(b)});pm.classList.add('on')}
 function takePerk(k){HZ.perk[k]=(HZ.perk[k]||0)+1;if(k==='heal'){S.hp=Math.min(100,S.hp+25);hud();saveStatus()}window.hzCrit=HZ.perk.crit||0;say(PERKS[k][0]+' 획득!')}
-function offerPerk(title){const ks=Object.keys(PERKS).filter(k=>(HZ.perk[k]||0)<PERKS[k][2]),pick=[];while(pick.length<3&&ks.length)pick.push(ks.splice(Math.floor(Math.random()*ks.length),1)[0]);if(!pick.length)return;showPick(title,'',pick.map(k=>({t:PERKS[k][0],d:PERKS[k][1],f:()=>takePerk(k)})))}
-function descend(){HZ.floor++;HZ.seen=0;HZ.total=5;HZ.offered={};HZ.anx=Math.max(0,HZ.anx-15);newCorr();g('sceneTitle').textContent='📍 병원 '+HZ.floor+'층';prog();say(HZ.floor+'층으로 내려왔다. 공기가 더 무겁다.');offerPerk(HZ.floor+'층 · 능력 선택')}
-function stairs(d){say('문 너머에 아래층으로 이어지는 계단이 보인다.');showPick('아래층으로 가는 계단','내려갈수록 더 위험하지만 전리품도 늘어요.',[{t:'내려간다',d:(HZ.floor+1)+'층 · 감염체 강화 / 전리품 증가',f:descend},{t:'아직 더 뒤져 본다',d:'복도로 돌아가요',f:()=>{d.used=false;spawn();say('계단은 나중에 쓰자. 아직 뒤질 방이 있다.')}}])}
-function hzStart(){HZ.on=true;HZ.anx=10;HZ.seen=0;HZ.floor=1;HZ.total=5;HZ.perk={};HZ.offered={};window.hzCrit=0;HZ.fight=false;HZ.pending=null;HZ.shake=0;clearInterval(exploreTimer);exploreTimer=null;explorePaused=true;eventBusy=false;
- let wrap=g('hzWrap');if(!wrap){wrap=document.createElement('div');wrap.id='hzWrap';wrap.innerHTML=`<div id=hzInfo></div><div id=hzBox><canvas id=hzCv width=${CW} height=${CH}></canvas><canvas id=hzTx></canvas></div><div id=hzStats></div><div id=hzBtns><button id=hzS style=display:none>🔍 뒤지기</button><button id=hzL>귀 기울이기</button><button id=hzB>복도로 돌아가기</button></div><div id=hzMsg></div>`;g('interiorRoom').insertAdjacentElement('afterend',wrap);cvs=g('hzCv');cvs.addEventListener('click',click);g('hzL').onclick=listen;g('hzB').onclick=leave;g('hzS').onclick=interact}
- wrap.style.display='';cvs=g('hzCv');ctx=cvs.getContext('2d');ctx.imageSmoothingEnabled=false;document.body.classList.add('hzOn');newCorr();prog();say('병원 복도. 화면을 누르거나 WASD·방향키로 걷고, 문에 닿으면 열린다.');g('sceneTitle').textContent='📍 병원 1층';ensurePerk();offerPerk('수색 시작 · 능력 선택');cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
-function hzStop(){HZ.on=false;for(const k in KS)delete KS[k];cancelAnimationFrame(raf);document.body.classList.remove('hzOn');const w=g('hzWrap');if(w)w.style.display='none'}
+function offerPerk(title){return;const ks=Object.keys(PERKS).filter(k=>(HZ.perk[k]||0)<PERKS[k][2]),pick=[];while(pick.length<3&&ks.length)pick.push(ks.splice(Math.floor(Math.random()*ks.length),1)[0]);if(!pick.length)return;showPick(title,'',pick.map(k=>({t:PERKS[k][0],d:PERKS[k][1],f:()=>takePerk(k)})))}
+function descend(){HZ.floor++;HZ.seen=0;HZ.total=HZ.house?3:5;HZ.offered={};HZ.anx=Math.max(0,HZ.anx-15);newCorr();g('sceneTitle').textContent=HZ.house?'📍 '+hkk().t+' '+flN():'📍 병원 '+HZ.floor+'층';prog();say((HZ.house?flN():HZ.floor+'층')+'으로 내려왔다. 공기가 더 무겁다.');offerPerk(HZ.floor+'층 · 능력 선택')}
+function stairs(d){say('문 너머에 아래층으로 이어지는 계단이 보인다.');showPick('아래층으로 가는 계단','내려갈수록 더 위험하지만 전리품도 늘어요.',[{t:'내려간다',d:(HZ.house?'지하 '+HZ.floor+'층':(HZ.floor+1)+'층')+' · 감염체 강화 / 전리품 증가',f:descend},{t:'아직 더 뒤져 본다',d:'복도로 돌아가요',f:()=>{d.used=false;spawn();say('계단은 나중에 쓰자. 아직 뒤질 방이 있다.')}}])}
+function hzStart(h){HZ.seg=1;HZ.floor=1;HZ.house=!!h;HZ.on=true;HZ.anx=10;HZ.seen=0;HZ.floor=1;HZ.total=5;HZ.perk={};HZ.offered={};window.hzCrit=0;HZ.fight=false;HZ.pending=null;HZ.shake=0;clearInterval(exploreTimer);exploreTimer=null;explorePaused=true;eventBusy=false;
+ let wrap=g('hzWrap');if(!wrap){wrap=document.createElement('div');wrap.id='hzWrap';wrap.innerHTML=`<div id=hzInfo></div><div id=hzBox><canvas id=hzCv width=${CW} height=${CH}></canvas><canvas id=hzTx></canvas></div><div id=hzStats></div><div id=hzBtns><button id=hzS style=display:none>🔍 뒤지기</button><button id=hzL>귀 기울이기</button><button id=hzX style=display:none>🚪 밖으로 나가기</button><button id=hzB>복도로 돌아가기</button></div><div id=hzMsg></div>`;g('interiorRoom').insertAdjacentElement('afterend',wrap);cvs=g('hzCv');cvs.addEventListener('click',click);g('hzL').onclick=listen;g('hzB').onclick=leave;g('hzS').onclick=interact}
+ wrap.style.display='';cvs=g('hzCv');ctx=cvs.getContext('2d');ctx.imageSmoothingEnabled=false;document.body.classList.add('hzOn');newCorr();prog();say((HZ.house?({housing:'집 안 거실 홀',store:'매장 홀',hospital:'병동 복도',military:'군사 건물 복도',lab:'연구동 복도'}[HZ.hk]||'건물 안 복도'):'병원 복도')+'. 화면을 누르거나 WASD·방향키로 걷고, 문에 닿으면 열린다.');g('sceneTitle').textContent=HZ.house?'📍 '+hkk().t+' 내부':'📍 병원 1층';ensurePerk();if(!HZ.house)offerPerk('수색 시작 · 능력 선택');{const x=g('hzX');if(x&&!x._b){x._b=1;x.onclick=houseLeave}}cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
+function houseLeave(){if(busy()||!HZ.house||HZ.scene!=='corr')return;const seen=HZ.seen,fl=HZ.floor,cb=HZ.exitCb;hzStop();if(cb)cb(seen,fl)}
+window.__hz={enter(seen,cb,key,total,floor){HZ.hk=key;hzStart(true);HZ.exitCb=cb;HZ.floor=floor||1;HZ.seen=seen||0;HZ.total=key==='lab'?(HZ.floor>1?3:2):(total||4);if(HZ.floor>1)g('sceneTitle').textContent='📍 '+hkk().t+' '+flN();prog()},stop:()=>hzStop(),HZ,nc:()=>newCorr(),desc:()=>descend(),get on(){return HZ.on}};
+function hzStop(){HZ.on=false;HZ.house=false;HZ.exitCb=null;for(const k in KS)delete KS[k];cancelAnimationFrame(raf);document.body.classList.remove('hzOn');const w=g('hzWrap');if(w)w.style.display='none'}
 addEventListener('keydown',e=>{if(!HZ.on)return;const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=KM[e.code];if(k){KS[k]=1;e.preventDefault();return}if((e.code==='KeyE'||e.code==='Space')&&!e.repeat){e.preventDefault();interact()}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)delete KS[k]});addEventListener('blur',()=>{for(const k in KS)delete KS[k]});
 const _re=runExplore;runExplore=function(){if(HZ.on)return;return _re.apply(this,arguments)};
-const _br=beginRegion;beginRegion=function(key){const r=_br.apply(this,arguments);try{if(key==='hospital'&&activeRegion)hzStart();else hzStop()}catch(e){console.error(e)}return r};
+const _br=beginRegion;beginRegion=function(key){const r=_br.apply(this,arguments);try{hzStop()}catch(e){console.error(e)}return r};
 })();
 </script>
 <style id='slotCss'>
