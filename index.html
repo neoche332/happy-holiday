@@ -4533,7 +4533,7 @@ for(const r in W){if(REGIONS[r]&&REGIONS[r].pool)W[r].forEach(k=>{if(D[k])REGION
 <script type="module" id="fbJs">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence,browserSessionPersistence}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,collection,getDoc,setDoc,deleteDoc,onSnapshot,runTransaction}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,onSnapshot,runTransaction,writeBatch}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBUVH1M9y6vB8JYqqPPq50NZ4Rn9dNDXdE",authDomain:"happy-holiday-7f384.firebaseapp.com",projectId:"happy-holiday-7f384",storageBucket:"happy-holiday-7f384.firebasestorage.app",messagingSenderId:"617634919606",appId:"1:617634919606:web:719c45763b4df2c1bfe217"};
 /* ---------- 입장 화면 ---------- */
 const gate=document.createElement('div');gate.id='fbGate';
@@ -4553,7 +4553,7 @@ const tabOn='border:2px solid #c9423b;background:#c9423b;color:#fff;font:inherit
 async function gateForm(mode,msg){
  const su=mode==='signup';
  box('<div style="display:flex;gap:6px;margin:4px 0 10px"><button id="tabL" class="tabb'+(su?'':' on')+'" style="'+tabOff+'">로그인</button><button id="tabS" class="tabb'+(su?' on':'')+'" style="'+tabOff+'">회원가입</button></div>'
-  +'<div style="font-size:13px">'+(su?'구글 계정으로 가입해요. 초대 코드가 필요해요.':'가입한 구글 계정으로 로그인해요.')+'</div>'
+  +'<div style="font-size:13px">'+(su?'구글 계정으로 가입해요. 1인 1회용 초대 코드가 필요해요.':'가입한 구글 계정으로 로그인해요.')+'</div>'
   +(msg?'<div style="font-size:12px;color:#c9423b;margin-top:6px">'+msg+'</div>':'')
   +(su?'<input id="gCode" style="width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border:2px solid #c9423b;background:#fff;font:inherit;text-align:center;letter-spacing:2px" placeholder="초대 코드">':'')
   +'<label style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;margin-top:10px;cursor:pointer"><input type="checkbox" id="gAuto" checked> 이 브라우저에서 자동 로그인</label>'
@@ -4570,9 +4570,28 @@ async function gateForm(mode,msg){
    signInWithPopup(auth,new GoogleAuthProvider()).then(async r=>{const u=r.user;let reg=false;try{reg=(await getDoc(doc(fs,'allowed/'+u.uid))).exists()}catch(e){}
      if(reg){res(u);return}
      if(!su){try{await signOut(auth)}catch(e){}res(gateForm('signup','아직 가입하지 않은 계정이에요. 초대 코드를 입력해 가입해 주세요.'));return}
-     try{await setDoc(doc(fs,'allowed/'+u.uid),{code,t:Date.now()});res(u)}catch(e){console.error(e);try{await signOut(auth)}catch(_){}res(gateForm('signup','초대 코드가 맞지 않아요.'))}
+     try{const cid=code.toUpperCase().replace(/[^A-Z0-9]/g,''),bt=writeBatch(fs);bt.set(doc(fs,'allowed/'+u.uid),{code:cid,t:Date.now()});bt.update(doc(fs,'invites/'+cid),{used:true,by:u.uid,at:Date.now()});await bt.commit();res(u)}catch(e){console.error(e);try{await signOut(auth)}catch(_){}res(gateForm('signup','초대 코드가 맞지 않거나 이미 사용된 코드예요.'))}
     }).catch(e=>{console.error(e);res(gateForm(mode,e&&e.code==='auth/popup-blocked'?'팝업이 막혀 있어요. 팝업을 허용하고 다시 눌러주세요.':'로그인하지 못했어요. 다시 시도해 주세요.'))})};
   if(inp)inp.onkeydown=e=>{if(e.key==='Enter')go.onclick()}})}
+
+const ADMIN=new URLSearchParams(location.search).has('admin');
+if(ADMIN){
+ if(!user||user.isAnonymous){box('<div style="font-size:13px">관리자 페이지예요.</div><button id="aLogin" style="'+btn+'">구글로 로그인</button>');const b=await wait('#aLogin');user=await new Promise(res=>{b.onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).then(r=>res(r.user)).catch(e=>{b.textContent='다시 시도';console.error(e)})})}
+ const CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',mk=()=>{const a=new Uint32Array(8);crypto.getRandomValues(a);return Array.from(a,x=>CH[x%CH.length]).join('')},fmt=c=>c.slice(0,4)+'-'+c.slice(4);
+ const esc2=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ async function panel(msg){
+  let rows=[],ok=true;try{const q=await getDocs(collection(fs,'invites'));rows=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0))}catch(e){ok=false;console.error(e)}
+  if(!ok){box('<div style="font-size:13px">관리자 권한이 없어요.</div><div style="font-size:12px;margin-top:8px;text-align:left">Firebase 콘솔 → Firestore → <b>admins</b> 컬렉션에 문서 ID를 아래 UID로 해서 만들어 주세요(필드는 아무거나, 예: ok = true). 만든 뒤 새로고침하세요.</div><div style="font-size:12px;margin-top:8px;word-break:break-all;border:2px dashed #c9423b;padding:6px;user-select:all">'+esc2(user.uid)+'</div>');return}
+  const names={};await Promise.all(rows.filter(r=>r.by).map(async r=>{try{const s=await getDoc(doc(fs,'users/'+r.by));names[r.by]=s.exists()?s.data().name:''}catch(e){}}));
+  const free=rows.filter(r=>!r.used),h=rows.map(r=>'<div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;border-bottom:1px dashed #d9c9a8;padding:3px 0"><span style="letter-spacing:1px">'+fmt(r.id)+'</span><span>'+(r.used?'✅ '+esc2(names[r.by]||String(r.by).slice(0,6)):'<a data-del="'+r.id+'" style="color:#c9423b;cursor:pointer">삭제</a>')+'</span></div>').join('');
+  box('<div style="font-size:14px;margin-bottom:6px">초대 코드 관리</div>'+(msg?'<div style="font-size:12px;color:#c9423b">'+msg+'</div>':'')+'<div style="display:flex;gap:6px;margin-top:6px"><input id="aN" type="number" min="1" max="100" value="30" style="width:70px;padding:8px;border:2px solid #c9423b;font:inherit"><button id="aGen" style="'+btn+';margin-top:0">코드 발급</button></div><div style="font-size:12px;margin:8px 0">전체 '+rows.length+' · 사용 가능 '+free.length+' · 사용됨 '+(rows.length-free.length)+'</div><div style="max-height:40vh;overflow:auto;text-align:left">'+h+'</div><button id="aCopy" style="'+ghost+'">사용 가능한 코드 전체 복사</button> <button id="aMe" style="'+ghost+'">내 계정 입장 등록</button>');
+  gate.querySelector('#aGen').onclick=async()=>{const n=Math.max(1,Math.min(100,+gate.querySelector('#aN').value||1)),bt=writeBatch(fs);for(let i=0;i<n;i++)bt.set(doc(fs,'invites/'+mk()),{used:false,t:Date.now()});try{await bt.commit();panel(n+'개를 발급했어요.')}catch(e){console.error(e);panel('발급에 실패했어요.')}};
+  gate.querySelector('#aCopy').onclick=async()=>{try{await navigator.clipboard.writeText(free.map(r=>fmt(r.id)).join('\n'));panel('사용 가능한 코드 '+free.length+'개를 복사했어요.')}catch(e){panel('복사하지 못했어요.')}};
+  gate.querySelector('#aMe').onclick=async()=>{try{await setDoc(doc(fs,'allowed/'+user.uid),{code:'ADMIN',t:Date.now()});panel('입장 등록 완료. 주소 뒤의 ?admin 을 지우고 접속하세요.')}catch(e){console.error(e);panel('등록에 실패했어요.')}};
+  gate.querySelectorAll('[data-del]').forEach(a=>a.onclick=async()=>{try{await deleteDoc(doc(fs,'invites/'+a.dataset.del));panel('삭제했어요.')}catch(e){panel('삭제에 실패했어요.')}})}
+ await panel();
+ throw new Error('admin-mode');
+}
 let member=false;
 if(user){try{member=(await getDoc(doc(fs,'allowed/'+user.uid))).exists()}catch(e){member=false}if(!member){try{await signOut(auth)}catch(e){}user=null}}
 if(!member)user=await gateForm('login',user===null&&false?'':'');
@@ -4594,7 +4613,7 @@ try{await setDoc(doc(fs,'users/'+myId),{name:nick},{merge:true})}catch(e){consol
 const userApi={setProfile:p=>setDoc(doc(fs,'users/'+myId),p,{merge:true}),id:async()=>myId,can:async()=>true,profiles:async ids=>{const o={};await Promise.all(ids.map(async i=>{try{const s=await getDoc(doc(fs,'users/'+i));o[i]=s.exists()?s.data():{}}catch(e){o[i]={}}}));return o},signOut:async()=>{try{await signOut(auth)}catch(e){}location.reload()}};
 window.claude={use:async n=>n==='db'?dbApi:n==='user'?userApi:null};
 gate.remove();
-}catch(e){console.error('firebase init failed',e);box('<div style="font-size:13px;color:#c9423b">서버에 연결하지 못했어요.<br>인터넷을 확인하고 새로고침해 주세요.</div>')}
+}catch(e){if(e&&e.message==='admin-mode'){}else{console.error('firebase init failed',e);box('<div style="font-size:13px;color:#c9423b">서버에 연결하지 못했어요.<br>인터넷을 확인하고 새로고침해 주세요.</div>')}}
 window.__fbRes();
 </script>
 
