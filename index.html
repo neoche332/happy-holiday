@@ -368,6 +368,9 @@ button.on,button.primary{background:#713744;color:#fff0df;border-color:#d19a91}
 <div class="grid" id="bag"></div>
 <div class="head"><span id="boxl">창고 (10×10)</span><span></span></div>
 <div class="grid" id="box"></div>
+<div class="head" id="tboxHead" style="display:none"><span id="tboxl">🤝 팀 공용 창고</span><span></span></div>
+<div class="grid" id="tbox" style="display:none"></div>
+<div class="btns" id="tboxBtns" style="display:none"><button id="bToTeam">⬇ 팀 창고로</button><button id="bFromTeam">⬆ 내 창고로</button><button id="bSortTeam">팀 창고 정리</button></div>
 <div id="info"></div><div id="toast"></div>
 <div class="btns"><button id="bRot">회전 (R)</button><button id="bSend">이동·장착</button><button id="bSort">가방 정리</button><button id="bUse">사용</button></div>
 </div><div class="btns pal"><button data-p="">컬러</button><button data-p="hd">홀리데이</button></div>
@@ -411,7 +414,7 @@ x.fillStyle='#c9423b';x.font="bold 14px 'DotGothic16',sans-serif";x.fillText('ST
 document.querySelectorAll('.map-pin').forEach((p,i)=>{const o={housing:1,store:2,hospital:3,military:4,lab:5}[p.dataset.region];if(o&&!p.querySelector('.pn')){const e=document.createElement('i');e.className='pn';e.textContent=o;p.appendChild(e)}});
 addEventListener('resize',()=>drawPixelWorld());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawPixelWorld());
 drawPixelWorld();
-const G={head:{cols:2,rows:2,el:$('head'),t:'head'},body:{cols:2,rows:3,el:$('body'),t:'body'},main:{cols:4,rows:2,el:$('main'),t:'main'},side:{cols:2,rows:1,el:$('side'),t:'side'},pack:{cols:2,rows:2,el:$('pack'),t:'pack'},bag:{cols:3,rows:5,el:$('bag')},box:{cols:10,rows:25,el:$('box')}};
+const G={head:{cols:2,rows:2,el:$('head'),t:'head'},body:{cols:2,rows:3,el:$('body'),t:'body'},main:{cols:4,rows:2,el:$('main'),t:'main'},side:{cols:2,rows:1,el:$('side'),t:'side'},pack:{cols:2,rows:2,el:$('pack'),t:'pack'},bag:{cols:3,rows:5,el:$('bag')},box:{cols:10,rows:25,el:$('box')},tbox:{cols:10,rows:14,el:$('tbox')}};
 const D={rifle:['소총','🔫',4,2,'#cdb88c',3.6],pistol:['권총','🔫',2,1,'#b9c4cf',1],ammo:['탄약','📦',2,1,'#dcc67f',.8],
 medkit:['구급상자','🧰',2,2,'#e8a09a',1.2],bandage:['붕대','🩹',1,1,'#f1d3ca',.1],can:['통조림','🥫',1,1,'#bcd89e',.4],
 water:['물병','💧',1,2,'#9fcbea',.6],radio:['무전기','📻',1,2,'#c7b4e0',.7],flash:['손전등','🔦',1,2,'#e8dd96',.4],
@@ -543,7 +546,7 @@ if(it.r){x.translate(c.width,0);x.rotate(Math.PI/2)}x.drawImage(b,0,0);return c}
 let items=[],uid=1,sel=null,drag=null,CELL=40;let PAL='gb';
 const BAGS={waist:{name:'웨이스트백',cols:2,rows:3,capacity:8,speed:1.04},daypack:{name:'소형 백팩',cols:4,rows:5,capacity:18,speed:1},duffel:{name:'더플백',cols:5,rows:6,capacity:28,speed:.94},suitcase:{name:'여행가방',cols:6,rows:5,capacity:24,speed:.88},hiking:{name:'등산용 배낭',cols:6,rows:7,capacity:36,speed:.91},expedition:{name:'대형 원정 배낭',cols:8,rows:7,capacity:48,speed:.82}};
 const LIM=()=>{const p=items.find(i=>i.grid==='pack');return p&&BAGS[p.key]?BAGS[p.key].capacity:12};
-function carryKg(){return items.filter(i=>i.grid!=='box').reduce((a,i)=>a+i.kg,0)}
+function carryKg(){return items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')).reduce((a,i)=>a+i.kg,0)}
 function moveSpeed(){const p=items.find(i=>i.grid==='pack'),b=p&&BAGS[p.key],ratio=carryKg()/LIM();let v=(b?b.speed:1)*(1-Math.max(0,ratio-.5)*.55);if(typeof S!=='undefined'){if(S.fatigue>=60)v*=1-Math.min(.25,(S.fatigue-60)/160);if(S.water<=25)v*=.85;if(S.infection>=75)v*=.9;if(S.fracture)v*=.78;if(S.bleeding>0)v*=.94}return Math.max(.35,v)}
 function moveDelay(){return Math.round(150/moveSpeed())}
 const VW=16,VH=12;let sd=(Date.now()&0xffff)+1;const rnd=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296,ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),MW=ri(40,56),MH=ri(30,40),SX=ri(9,MW-10),SY=ri(7,MH-8);
@@ -574,7 +577,7 @@ const a=PX*T,b=PY*T;f(K.ink,a+1,b,5,3);f(K.p,a+2,b+1,3,1);f(K.pb,a+1,b+3,5,2);f(
 function mv(dx,dy){if(V!=='map')return;const nx=PX+dx,ny=PY+dy;if(nx<0||ny<0||nx>15||ny>11)return;const t=MAP[ny][nx];if(t==='#'||t==='C')return;PX=nx;PY=ny;msg('');draw();tick()}
 function search(){if(V!=='map')return;const n=[[0,-1],[-1,0],[1,0],[0,1]].map(([a,b])=>[PX+a,PY+b]).find(([a,b])=>MAP[b]&&MAP[b][a]==='C');
 if(!n)return msg('근처에 상자가 없어요');const k=n[0]+','+n[1];if(done[k])return msg('이미 뒤져본 상자예요');
-done[k]=1;S.fatigue=Math.min(100,S.fatigue+2.5);tick();if(S.hp<=0)return;items=items.filter(i=>i.grid!=='box');const cnt=3+Math.floor(Math.random()*4);for(let i=0;i<cnt;i++)add(POOL[Math.floor(Math.random()*POOL.length)],'bag');
+done[k]=1;S.fatigue=Math.min(100,S.fatigue+2.5);tick();if(S.hp<=0)return;items=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox'));const cnt=3+Math.floor(Math.random()*4);for(let i=0;i<cnt;i++)add(POOL[Math.floor(Math.random()*POOL.length)],'bag');
 $('boxl').textContent='수색한 상자';sel=null;draw();view('inv');toast('상자를 뒤졌어요! 획득한 물자는 가방에 넣었어요')}
 
 const REGIONS={housing:{name:'주택가',risk:'낮음',art:'🏚️',desc:'무너진 주택과 골목을 수색합니다. 식량과 생활용품을 찾기 쉽습니다.',pool:['can','can','water','bandage','plank','flash','battery'],enemy:.18},store:{name:'편의점',risk:'낮음~보통',art:'🏪',desc:'깨진 진열대와 창고를 뒤집니다. 식량과 음료가 비교적 풍부합니다.',pool:['can','can','can','water','water','battery','bandage','ammo'],enemy:.24},hospital:{name:'병원',risk:'보통~높음',art:'🏥',desc:'응급실과 병동을 수색합니다. 의약품이 많지만 감염체가 모여 있습니다.',pool:['bandage','medkit','antibiotic','antiseptic','splint','water'],enemy:.38},military:{name:'군사시설',risk:'높음',art:'🪖',desc:'폐쇄된 막사와 보급고를 수색합니다. 탄약과 장비를 기대할 수 있습니다.',pool:['ammo','ammo','rifle','pistol','helmet','vest','battery','medkit'],enemy:.48},lab:{name:'연구소',risk:'매우 높음',art:'☣️',desc:'감염 연구 구역입니다. 희귀 물자와 특수 의약품이 남아 있지만 위험합니다.',pool:['antibiotic','antiseptic','medkit','ammo','radio','flash','battery','splint'],enemy:.58}};
@@ -681,7 +684,7 @@ if(m){e.preventDefault();mv(m[0],m[1])}else if(e.key==='e'||e.key===' '){e.preve
 const get=id=>items.find(i=>i.id===id);
 const dm=(i,r=i.r)=>r?[i.h,i.w]:[i.w,i.h];
 let storageTransfer=false;
-function fits(it,k,x,y,r,ig){if(k==='box'&&mode==='raid'&&!storageTransfer)return false;const[w,h]=dm(it,r),g=G[k];if(g.t&&(it.t!==g.t||r))return false;if(k==='pack'&&it.t==='pack'&&!canEquipPack(it))return false;if(it.grid==='pack'&&k==='bag'&&items.some(o=>o.grid==='bag'))return false;if(x<0||y<0||x+w>g.cols||y+h>g.rows)return false;
+function fits(it,k,x,y,r,ig){if(k==='tbox'&&(mode!=='base'||!G.tbox.on))return false;if(k==='box'&&mode==='raid'&&!storageTransfer)return false;const[w,h]=dm(it,r),g=G[k];if(g.t&&(it.t!==g.t||r))return false;if(k==='pack'&&it.t==='pack'&&!canEquipPack(it))return false;if(it.grid==='pack'&&k==='bag'&&items.some(o=>o.grid==='bag'))return false;if(x<0||y<0||x+w>g.cols||y+h>g.rows)return false;
 return!items.some(o=>{if(o.id===ig||o.grid!==k)return false;const[ow,oh]=dm(o);return x<o.x+ow&&o.x<x+w&&y<o.y+oh&&o.y<y+h})}
 function spot(it,k){for(const r of[it.r,!it.r]){const[w,h]=dm(it,r);for(let y=0;y<=G[k].rows-h;y++)for(let x=0;x<=G[k].cols-w;x++)if(fits(it,k,x,y,r,it.id))return{x,y,r}}return null}
 function expandedStorageSpot(it){return spot(it,'box')}
@@ -757,7 +760,7 @@ function fightHud(){if(!enemy)return;$('enemyStats').textContent='적 체력 '+M
 function applyInjury(dmg){if(S.bleeding<=0&&rnd()<(dmg>=12?.30:.16)){S.bleeding=100;$('fightMsg').textContent+=' 출혈 발생! 붕대나 구급상자가 필요해요.'}if(!S.fracture&&dmg>=12&&rnd()<.09){S.fracture=1;$('fightMsg').textContent+=' 뼈가 부러졌어요! 부목으로 치료하세요.'}if(rnd()<.18){S.woundInfection=Math.min(100,S.woundInfection+20);$('fightMsg').textContent+=' 상처가 오염됐어요.'}}
 function enemyTurn(){if(!enemy)return;const acc=Math.min(.95,enemy.acc+(ambushFirst?.08:0));ambushFirst=false;if(rnd()>=acc){$('fightMsg').textContent=enemy.name+'의 공격이 빗나갔어요!';guarding=false;fightHud();return}if(rnd()<evadeChance()){$('fightMsg').textContent='간발의 차이로 공격을 회피했어요!';guarding=false;fightHud();return}let dmg=enemy.atk;if(guarding){if(rnd()<.75){dmg=Math.max(1,Math.ceil(dmg*.30));$('fightMsg').textContent='방어 성공! 피해를 70% 줄였어요. '+dmg+' 피해.'}else $('fightMsg').textContent='방어 실패! 공격을 그대로 맞았어요. '+dmg+' 피해.';guarding=false}else $('fightMsg').textContent=enemy.name+'의 공격이 적중! '+dmg+' 피해를 입었어요.';S.hp=Math.max(0,S.hp-dmg);S.infection=Math.min(100,S.infection+Math.max(2,Math.round(dmg*.55)));applyInjury(dmg);hud();fightHud();if(S.hp<=0){$('ambush').style.display='none';enemy=null;die()}}
 function finishFight(){const defeated=enemy.name;saveStatus();enemy=null;$('ambush').style.display='none';let it=null;if(rnd()<.70){const loot=['bandage','can','ammo','battery','water'][ri(0,4)];it=add(loot,'bag')}msg(defeated+' 처치! '+(it?'전리품을 챙겼어요.': '전리품 획득 실패 (드롭 확률 70%) 또는 가방 공간 부족'));draw();render();if(activeRegion){explorePaused=false;runExplore()}}
-function attackEnemy(){if(!enemy)return;S.fatigue=Math.min(100,S.fatigue+1.5);const w=weaponProfile();let dmg=w.damage,hitChance=w.hit;if(w.usesAmmo){const ammo=items.find(i=>i.key==='ammo'&&i.grid!=='box');if(ammo){items.splice(items.indexOf(ammo),1);dmg+=8}else{dmg=8;hitChance=.70;$('fightMsg').textContent='탄약이 없어요! 명중률 70%의 개머리판 공격을 시도합니다.'}}
+function attackEnemy(){if(!enemy)return;S.fatigue=Math.min(100,S.fatigue+1.5);const w=weaponProfile();let dmg=w.damage,hitChance=w.hit;if(w.usesAmmo){const ammo=items.find(i=>i.key==='ammo'&&(i.grid!=='box'&&i.grid!=='tbox'));if(ammo){items.splice(items.indexOf(ammo),1);dmg+=8}else{dmg=8;hitChance=.70;$('fightMsg').textContent='탄약이 없어요! 명중률 70%의 개머리판 공격을 시도합니다.'}}
 if(rnd()>=hitChance){$('fightMsg').textContent='공격이 빗나갔어요! ('+pct(hitChance)+')';enemyTurn();return}enemy.hp-=dmg;if(enemy.hp<=0){finishFight();return}$('fightMsg').textContent='공격 성공! '+dmg+' 피해를 줬어요. ('+pct(hitChance)+')';enemyTurn();fightHud();render()}
 function guardEnemy(){if(!enemy)return;S.fatigue=Math.min(100,S.fatigue+1);guarding=true;$('fightMsg').textContent='방어 자세! 적 공격을 막을 확률 75%, 성공하면 피해 70% 감소.';enemyTurn()}
 function fleeEnemy(){if(!enemy)return;S.fatigue=Math.min(100,S.fatigue+2);const chance=fleeChance();if(rnd()<chance){saveStatus();$('ambush').style.display='none';msg(enemy.name+'에게서 벗어났어요. (도주 성공 '+pct(chance)+')');enemy=null;draw();if(activeRegion){explorePaused=false;runExplore()}}else{$('fightMsg').textContent='도주 실패! ('+pct(chance)+') 적이 길을 막았습니다.';enemyTurn()}}
@@ -774,7 +777,7 @@ if(S.infection>=80)msg('감염이 심각해요! 항생제를 사용하거나 귀
 function useIt(){const it=get(sel);if(!it)return toast('먼저 아이템을 선택하세요');if(it.grid!=='bag')return toast('가방에 넣어야 쓸 수 있어요');let result='';if(it.key==='bandage'){const r=treatWounds('one');if(r){result=r}else{const n=Math.min(15,100-S.hp);S.hp+=n;result='체력 +'+n}}else if(it.key==='medkit'){const n=Math.min(45,100-S.hp);S.hp+=n;const r=treatWounds('all');result='체력 +'+n+(r?' · '+r:'')}else if(it.key==='antiseptic'){const r=disinfect();if(!r)return toast('소독할 상처가 없어요');result=r}else if(it.key==='splint'){const r=splintWound();if(!r)return toast('치료할 골절이 없어요');result=r}else{const u=USE[it.key];if(!u)return toast('사용할 수 없는 아이템이에요');if(S[u[0]]>=100)return toast('이미 최대 수치예요');const before=S[u[0]];S[u[0]]=Math.min(100,S[u[0]]+u[1]);result=LAB[u[0]]+' +'+Math.round(S[u[0]]-before)}items=items.filter(i=>i!==it);sel=null;hud();saveStatus();render();toast(it.name+' 사용: '+result)}
 const EXIT=(()=>{for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='X')return[x,y]})();
 function cmp(){const dx=EXIT[0]-PX,dy=EXIT[1]-PY,d=Math.abs(dx)+Math.abs(dy),ax=Math.abs(dx),ay=Math.abs(dy),ar=ax>ay*1.5?(dx>0?'▶':'◀'):ay>ax*1.5?(dy>0?'▼':'▲'):(dx>0?(dy>0?'↘':'↗'):(dy>0?'↙':'↖'));$('cmp').textContent=d?'탈출 지점 '+ar+' '+d+'칸':'탈출 지점 도착!'}
-function win(){SAVE.rest=1;sv();V='end';clearInterval(hold);const l=items.filter(i=>i.grid!=='box'),kg=l.reduce((a,i)=>a+i.kg,0);$('dmsg').textContent='탈출 성공! 챙긴 아이템 '+l.length+'개 · '+kg.toFixed(1)+'kg';$('dead').style.display='flex'}
+function win(){SAVE.rest=1;sv();V='end';clearInterval(hold);const l=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')),kg=l.reduce((a,i)=>a+i.kg,0);$('dmsg').textContent='탈출 성공! 챙긴 아이템 '+l.length+'개 · '+kg.toFixed(1)+'kg';$('dead').style.display='flex'}
 Object.assign(COL.color,{wt:'#5b8ec9',wv:'#a8cbea',pa:'#c9b27c'});Object.assign(COL.gb,{wt:'#306230',wv:'#8bac0f',pa:'#8bac0f'});Object.assign(COL.bw,{wt:'#fff',wv:'#000',pa:'#fff'});
 function draw(){const c=$('cv'),x=c.getContext('2d'),K=COL[PAL||'color'],f=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
 c.style.width=112*Math.max(1,Math.floor((Math.min(document.documentElement.clientWidth-24,460)-6)/112))+'px';
@@ -792,7 +795,7 @@ cmp();const a=(PX-cx)*T,b=(PY-cy)*T;f(K.ink,a+1,b,5,3);f(K.p,a+2,b+1,3,1);f(K.pb
 function mv(dx,dy){if(V!=='map'||S.hp<=0)return;const nx=PX+dx,ny=PY+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)return;const t=MAP[ny][nx];if(t!=='.'&&t!=='='&&t!=='X')return;PX=nx;PY=ny;S.fatigue=Math.min(100,S.fatigue+.45);msg(t==='X'?'탈출 지점이에요! 수색 버튼으로 탈출해요':'');draw();tick();if(S.hp>0&&t!=='X'&&rnd()<.085)startAmbush()}
 function search(){if(V!=='map'||S.hp<=0)return;if(MAP[PY][PX]==='X')return win();S.fatigue=Math.min(100,S.fatigue+2.5);tick();if(S.hp<=0)return;if(rnd()<.16){startAmbush();return}if(rnd()<.07){offerSurvivor();return}const nb=[[0,-1],[-1,0],[1,0],[0,1]].map(([a,b])=>[PX+a,PY+b]).filter(([a,b])=>MAP[b]&&MAP[b][a]),n=nb.find(([a,b])=>MAP[b][a]==='C');
 if(!n){if(nb.some(([a,b])=>MAP[b][a]==='~')){S.water=Math.min(100,S.water+25);hud();saveStatus();msg('연못 물을 마셨어요 (갈증 -25)');return}return msg('근처에 상자나 물이 없어요')}
-const k=n[0]+','+n[1];if(done[k])return msg('이미 뒤져본 상자예요');done[k]=1;items=items.filter(i=>i.grid!=='box');
+const k=n[0]+','+n[1];if(done[k])return msg('이미 뒤져본 상자예요');done[k]=1;items=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox'));
 const cnt=3+Math.floor(Math.random()*4)+(SAVE.facilities?.workbench||0);for(let i=0;i<cnt;i++)add(POOL[Math.floor(Math.random()*POOL.length)],'box');if(SAVE.survivors?.some(v=>v.role==='정찰자')&&rnd()<.20){const bonus=POOL[Math.floor(Math.random()*POOL.length)];add(bonus,'bag');msg('정찰자 동료가 추가 물자를 찾아냈어요!')}
 $('boxl').textContent='수색한 상자';sel=null;draw();view('inv');toast('상자를 뒤졌어요! 남긴 아이템은 두고 가야 해요')}
 $('bUse').onclick=useIt;
@@ -801,13 +804,13 @@ try{SAVE=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
 try{localStorage.setItem(SK+'t','1')}catch(e){CAN=false}
 SAVE.stash=SAVE.stash||[];SAVE.load=SAVE.load||[];SAVE.mode=SAVE.mode||'base';SAVE.facilities=SAVE.facilities||{workbench:0,bed:0,generator:0};SAVE.survivors=SAVE.survivors||[];
 function sv(){try{localStorage.setItem(SK,JSON.stringify(SAVE))}catch(e){}}
-const pack=l=>l.map(i=>({k:i.key,g:i.grid,x:i.x,y:i.y,r:i.r}));
+const pack=l=>l.filter(i=>i.grid!=='tbox').map(i=>({k:i.key,g:i.grid,x:i.x,y:i.y,r:i.r}));
 function mkItem(o,g){const d=D[o.k];if(!d)return;const it={id:uid++,name:d[0],ic:d[1],w:d[2],h:d[3],c:d[4],kg:d[5],grid:g||o.g,x:o.x,y:o.y,r:!!o.r,key:o.k,t:TY[o.k]};items.push(it);return it}
 function sortG(k){const l=items.filter(i=>i.grid===k).sort((a,b)=>b.w*b.h-a.w*a.h||b.h-a.h),snap=l.map(i=>[i,i.x,i.y,i.r]);l.forEach(i=>{i.grid='tmp';i.r=false});let ok=true;
 for(const i of l){const s=spot(i,k);if(!s){ok=false;break}Object.assign(i,s,{grid:k})}
 if(!ok){snap.forEach(([i,x,y,r])=>Object.assign(i,{x,y,r,grid:k}));toast('정리할 수 없어요')}render()}
-function depart(){if(mode!=='base')return;SAVE.status={...S};SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.load=pack(items.filter(i=>i.grid!=='box'));SAVE.mode='raid';SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.runs++;sv();location.reload()}
-function win(){SAVE.rest=1;sv();V='end';clearInterval(hold);const ext=items.filter(i=>i.grid!=='box').sort((a,b)=>b.w*b.h-a.w*a.h),kg=ext.reduce((a,i)=>a+i.kg,0);
+function depart(){if(mode!=='base')return;SAVE.status={...S};SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.load=pack(items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')));SAVE.mode='raid';SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.runs++;sv();location.reload()}
+function win(){SAVE.rest=1;sv();V='end';clearInterval(hold);const ext=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')).sort((a,b)=>b.w*b.h-a.w*a.h),kg=ext.reduce((a,i)=>a+i.kg,0);
 items=[];SAVE.stash.forEach(o=>mkItem(o,'box'));let lost=0;
 // 수색 중 창고 잠금은 유지하되, 탈출 보관 루틴에서만 배치 판정을 허용한다.
 storageTransfer=true;
@@ -833,8 +836,8 @@ const SURVIVOR_TYPES=[{role:'정찰자',name:'하린',desc:'주변을 살피는 
 function offerSurvivor(){if(mode!=='raid'||!$('survivorModal'))return;pendingSurvivor=SURVIVOR_TYPES[ri(0,SURVIVOR_TYPES.length-1)];$('survivorTitle').textContent='🆘 생존자 발견 · '+pendingSurvivor.name;const full=SAVE.survivors.length>=survivorLimit();$('survivorDesc').textContent=pendingSurvivor.name+' ('+pendingSurvivor.role+')을(를) 발견했어요. '+pendingSurvivor.desc+(full?' 현재 거점 수용 인원이 가득 찼어요. 발전기를 개선하면 더 영입할 수 있어요.':' 구조해서 거점으로 데려갈까요?');$('bRecruit').disabled=full;$('survivorModal').style.display='flex';clearInterval(exploreTimer)}
 $('bRecruit').onclick=()=>{if(!pendingSurvivor)return;if(SAVE.survivors.length>=survivorLimit())return toast('거점 수용 인원이 부족해요');SAVE.survivors.push({...pendingSurvivor,id:Date.now()});sv();$('survivorModal').style.display='none';pendingSurvivor=null;msg('생존자가 거점에 합류했어요!');toast('새로운 동료가 합류했어요');if(activeRegion){explorePaused=false;runExplore()}};
 $('bLeaveSurvivor').onclick=()=>{$('survivorModal').style.display='none';pendingSurvivor=null;msg('생존자를 뒤로하고 수색을 계속합니다.');if(activeRegion){explorePaused=false;runExplore()}};
-function renderLounge(){const rec=SAVE.record||{runs:0,escapes:0,losses:0},stored=items.filter(i=>i.grid==='box').length,ready=items.filter(i=>i.grid!=='box').length;$('loungeSummary').innerHTML='<div class="charrow"><span>창고 보관 아이템</span><span>'+stored+'개</span></div><div class="charrow"><span>출발 준비 아이템</span><span>'+ready+'개</span></div><div class="charrow"><span>수색 출발 횟수</span><span>'+rec.runs+'회</span></div><div class="charrow"><span>탈출 성공</span><span>'+rec.escapes+'회</span></div>'+(CAN?'':'<p>이 환경에서는 저장 기능을 사용할 수 없어요.</p>');renderBaseSystems()}
-function renderCharacter(){drawPortrait();const rec=SAVE.record||{runs:0,escapes:0,losses:0},carried=items.filter(i=>i.grid!=='box'),kg=carried.reduce((a,i)=>a+i.kg,0),stored=items.filter(i=>i.grid==='box').length;const p=items.find(i=>i.grid==='pack'),bag=p&&BAGS[p.key];const rows=[['상태',mode==='base'?'라운지 대기 중':'수색 진행 중'],['체력',Math.round(S.hp)+' / 100'],['허기',Math.round(S.food)+' / 100'],['갈증',Math.round(S.water)+' / 100'],['피로',Math.round(S.fatigue)+' / 100'],['감염도',Math.round(S.infection)+' / 100'],['부상',woundText()],['상처 감염',Math.round(S.woundInfection)+' / 100'],['장착 가방',bag?bag.name:'기본 가방'],['가방 수납',G.bag.cols*G.bag.rows+'칸'],['소지 무게',kg.toFixed(1)+' / '+LIM()+'kg'],['이동 속도',Math.round(moveSpeed()*100)+'%'],['상태 효과',S.fracture?'골절':S.bleeding>0?'출혈':S.woundInfection>=50?'상처 감염':S.infection>=80?'중증 감염':S.infection>=50?'감염 증상':S.fatigue>=80?'극심한 피로':S.water<=25?'심한 갈증':S.food<=25?'심한 허기':'양호'],['전투 명중률',pct(weaponProfile().hit)],['회피 확률',pct(evadeChance())],['도주 성공률',pct(fleeChance())],['이동 중 기습', '8.5% / 칸'],['수색 중 기습','16% / 회'],['창고 아이템',stored+'개'],['수색 출발',rec.runs+'회'],['탈출 성공',rec.escapes+'회'],['구조 실패',rec.losses+'회']];$('charStats').innerHTML=rows.map(([a,b])=>'<div class="charrow"><span>'+a+'</span><span>'+b+'</span></div>').join('');$('bCharBack').textContent=mode==='base'?'라운지로':'탐색으로';const slots=[['머리','head'],['몸','body'],['주무기','main'],['보조무기','side'],['가방','pack']];$('charGear').textContent=slots.map(([n,k])=>{const it=items.find(i=>i.grid===k);return n+' : '+(it?it.ic+' '+it.name:'비어 있음')}).join('\n')}
+function renderLounge(){const rec=SAVE.record||{runs:0,escapes:0,losses:0},stored=items.filter(i=>i.grid==='box').length,ready=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')).length;$('loungeSummary').innerHTML='<div class="charrow"><span>창고 보관 아이템</span><span>'+stored+'개</span></div><div class="charrow"><span>출발 준비 아이템</span><span>'+ready+'개</span></div><div class="charrow"><span>수색 출발 횟수</span><span>'+rec.runs+'회</span></div><div class="charrow"><span>탈출 성공</span><span>'+rec.escapes+'회</span></div>'+(CAN?'':'<p>이 환경에서는 저장 기능을 사용할 수 없어요.</p>');renderBaseSystems()}
+function renderCharacter(){drawPortrait();const rec=SAVE.record||{runs:0,escapes:0,losses:0},carried=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')),kg=carried.reduce((a,i)=>a+i.kg,0),stored=items.filter(i=>i.grid==='box').length;const p=items.find(i=>i.grid==='pack'),bag=p&&BAGS[p.key];const rows=[['상태',mode==='base'?'라운지 대기 중':'수색 진행 중'],['체력',Math.round(S.hp)+' / 100'],['허기',Math.round(S.food)+' / 100'],['갈증',Math.round(S.water)+' / 100'],['피로',Math.round(S.fatigue)+' / 100'],['감염도',Math.round(S.infection)+' / 100'],['부상',woundText()],['상처 감염',Math.round(S.woundInfection)+' / 100'],['장착 가방',bag?bag.name:'기본 가방'],['가방 수납',G.bag.cols*G.bag.rows+'칸'],['소지 무게',kg.toFixed(1)+' / '+LIM()+'kg'],['이동 속도',Math.round(moveSpeed()*100)+'%'],['상태 효과',S.fracture?'골절':S.bleeding>0?'출혈':S.woundInfection>=50?'상처 감염':S.infection>=80?'중증 감염':S.infection>=50?'감염 증상':S.fatigue>=80?'극심한 피로':S.water<=25?'심한 갈증':S.food<=25?'심한 허기':'양호'],['전투 명중률',pct(weaponProfile().hit)],['회피 확률',pct(evadeChance())],['도주 성공률',pct(fleeChance())],['이동 중 기습', '8.5% / 칸'],['수색 중 기습','16% / 회'],['창고 아이템',stored+'개'],['수색 출발',rec.runs+'회'],['탈출 성공',rec.escapes+'회'],['구조 실패',rec.losses+'회']];$('charStats').innerHTML=rows.map(([a,b])=>'<div class="charrow"><span>'+a+'</span><span>'+b+'</span></div>').join('');$('bCharBack').textContent=mode==='base'?'라운지로':'탐색으로';const slots=[['머리','head'],['몸','body'],['주무기','main'],['보조무기','side'],['가방','pack']];$('charGear').textContent=slots.map(([n,k])=>{const it=items.find(i=>i.grid===k);return n+' : '+(it?it.ic+' '+it.name:'비어 있음')}).join('\n')}
 function boot(){
 G.box.rows=25;
 if(SAVE.status)Object.assign(S,SAVE.status);wnds();if(mode==='base'&&SAVE.rest){SAVE.rest=0;restWounds()}
@@ -1510,7 +1513,7 @@ suitcase:'#42494d 9,2,6,3|#c4c4c4 10,3,4,1|#9a9a9a 4,5,16,17|#c4c4c4 5,6,14,14|#
 hiking:'#c9a24a 6,0,20,4|#8a6f2a 10,0,1,4|#8a6f2a 15,0,1,4|#8a6f2a 20,0,1,4|#405b48 7,4,18,18|#627f68 8,5,16,16|#344b3b 4,10,4,10|#344b3b 24,10,4,10|#718e72 10,12,12,8|#344b3b 10,12,12,1|#2d3035 12,5,1,7|#2d3035 19,5,1,7|#d6c58a 11,9,3,2|#d6c58a 18,9,3,2|#344b3b 8,19,16,2',
 expedition:'#c4623a 6,21,20,3|#8a3a22 6,23,20,1|#39464c 4,3,24,19|#65777d 5,4,22,17|#29383d 5,1,22,4|#d6c58a 9,3,3,2|#d6c58a 20,3,3,2|#29383d 1,8,4,11|#29383d 27,8,4,11|#a5b2a5 8,9,7,8|#a5b2a5 17,9,7,8|#29383d 8,9,7,1|#29383d 17,9,7,1|#29383d 15,5,2,15|#d23c33 21,6,3,2|#8e949c 29,2,1,9'};
 for(const k in BG){if(!D[k])continue;SP[k]=BG[k];try{delete SC[k]}catch(e){}}}
-{let ready=false;const eqNow=()=>pack(items.filter(i=>i.grid!=='box'));
+{let ready=false;const eqNow=()=>pack(items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')));
 const _sv=sv;sv=function(){try{if(ready&&mode==='base'&&SAVE.mode==='base')SAVE.equip=eqNow()}catch(e){}_sv()};
 const _r=render;render=function(){_r();try{if(ready&&mode==='base'&&SAVE.mode==='base'){const j=JSON.stringify(eqNow());if(j!==JSON.stringify(SAVE.equip||[])){SAVE.equip=JSON.parse(j);_sv()}}}catch(e){}};
 const _d=depart;depart=function(){if(mode!=='base')return;SAVE.equip=[];ready=false;_d()};
@@ -3599,7 +3602,7 @@ const SYM={M:['MISS','c-m',0],H:['HIT','c-h',1],C:['CRIT','c-c',2]};
 let st=null;
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function plan(){const w=weaponProfile();let dmg=w.damage,hit=w.hit,noAmmo=false;
- if(w.usesAmmo){const am=items.find(i=>i.key==='ammo'&&i.grid!=='box');if(am)dmg+=8;else{dmg=8;hit=.70;noAmmo=true}}
+ if(w.usesAmmo){const am=items.find(i=>i.key==='ammo'&&(i.grid!=='box'&&i.grid!=='tbox'));if(am)dmg+=8;else{dmg=8;hit=.70;noAmmo=true}}
  const nm=Math.max(1,Math.min(10,Math.round(hit*10))),cr=Math.min(nm,(w.name==='소총'?3:w.name==='권총'?2:1)+(window.hzCrit||0));
  return{w,dmg,hit,noAmmo,nm,cr}}
 function strip(p){const a=[];for(let i=0;i<10;i++)a.push(i<p.cr?'C':i<p.nm?'H':'M');return shuf(a)}
@@ -3626,7 +3629,7 @@ function finish(){st.phase='done';g('slotStop').classList.add('off');
  g('slotRes').innerHTML=sy.map(c=>'<b class="'+SYM[c][1]+'">'+SYM[c][0]+'</b>').join(' · ')+'<br>'+lab+(sum?' · 피해 '+dmg:'');
  const p=st.p;setTimeout(()=>{close();resolve(p,sy,sum,dmg)},550)}
 function resolve(p,sy,sum,dmg){if(!enemy)return;
- if(p.w.usesAmmo&&!p.noAmmo){const am=items.find(i=>i.key==='ammo'&&i.grid!=='box');if(am)items.splice(items.indexOf(am),1)}
+ if(p.w.usesAmmo&&!p.noAmmo){const am=items.find(i=>i.key==='ammo'&&(i.grid!=='box'&&i.grid!=='tbox'));if(am)items.splice(items.indexOf(am),1)}
  if(!sum){$('fightMsg').textContent='룰렛이 전부 빗나갔어요!';enemyTurn();fightHud();render();return}
  enemy.hp-=dmg;if(enemy.hp<=0){finishFight();return}
  $('fightMsg').textContent='룰렛 '+sy.map(c=>SYM[c][0]).join('·')+' → '+dmg+' 피해를 줬어요!';enemyTurn();fightHud();render()}
@@ -4539,6 +4542,8 @@ const dbApi={
   acquire:async()=>({acquired:true})}),
  collection:p=>({onSnapshot:(cb,er)=>onSnapshot(collection(fs,p),q=>cb({docs:q.docs.map(d=>({id:d.id,data:()=>d.data()}))}),er)}),
  takeUpTo:(p,n,k)=>runTransaction(fs,async tx=>{const r=doc(fs,p),s=await tx.get(r),cur=s.exists()?(s.data().n||0):0,m=Math.min(n,cur);if(m>0)tx.set(r,{k,n:cur-m,t:Date.now()});return m}),
+ takeDoc:(p)=>runTransaction(fs,async tx=>{const r=doc(fs,p),s=await tx.get(r);if(!s.exists())return false;tx.delete(r);return true}),
+ moveDoc:(p,v)=>runTransaction(fs,async tx=>{const r=doc(fs,p),s=await tx.get(r);if(!s.exists())return false;tx.set(r,v);return true}),
  addN:(p,n,k)=>runTransaction(fs,async tx=>{const r=doc(fs,p),s=await tx.get(r),cur=s.exists()?(s.data().n||0):0;tx.set(r,{k,n:cur+n,t:Date.now()});return cur+n})
 };
 let nick='';try{nick=(localStorage.getItem('hh_nick')||'').trim()}catch(e){}
@@ -4571,6 +4576,16 @@ window.__fbRes();
 #tmCard button{width:auto!important;min-height:0!important;flex:none!important;font-size:12px!important;padding:7px 10px!important;margin:0!important}
 #tmCard button.pri{background:#c9423b!important;color:#fff!important}
 #tmM .tn{opacity:.7;margin:4px 0}
+#tmCard .tmcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+#tmCard .tmc{border:2px solid #c9423b;background:#fffaf0;padding:6px;font-size:11px;line-height:1.45}
+#tmCard .tmc.me{background:#fff2d8}
+#tmCard .tmch{display:flex;justify-content:space-between;gap:4px}
+#tmCard .tmbar{height:6px;background:#e8dcc0;margin:3px 0}
+#tmCard .tmbar i{display:block;height:100%;background:#c9423b}
+#tmCard .tmcs{display:flex;flex-wrap:wrap;gap:2px 8px;opacity:.85}
+#tmCard .tmeq{margin-top:3px;font-size:15px;letter-spacing:2px}
+#tmCard .tmeq em{font-size:10px;letter-spacing:0;color:#c9423b;font-style:normal;margin-left:4px}
+#tbox{margin-top:0}
 </style>
 <script id='tmJs'>
 (function(){
@@ -4587,26 +4602,63 @@ function canUse(){return !!(db&&uid)}
 /* ---------- card ---------- */
 function ensureCard(){let c=$('tmCard');if(c)return c;const host=document.querySelector('#loungeView .base-systems');if(!host)return null;c=document.createElement('div');c.id='tmCard';host.insertBefore(c,host.firstChild);return c}
 function names(ids){return usr&&usr.profiles?usr.profiles(ids).catch(()=>({})):Promise.resolve({})}
+function stOf(m){if(m.fx)return m.fx;return ''}
+function cardHtml(id,pf,now){const m=T.members[id]||{},on=now-(m.last||0)<6*60000,me=id===uid,nm=esc(m.name||(pf[id]&&pf[id].name)||'팀원');
+ const eq=(m.eq||[]).map(e=>'<span title="'+esc(e.n)+'">'+esc(e.ic)+'</span>').join('')||'<span class="tmn">맨몸</span>';
+ const hp=Math.max(0,Math.min(100,m.hp==null?100:m.hp));
+ return '<div class="tmc'+(me?' me':'')+'"><div class="tmch"><b>'+nm+(me?' (나)':'')+'</b><span>'+(on?'🟢 ':'⚪ ')+(m.raid?'수색 중':'라운지')+'</span></div><div class="tmbar"><i style="width:'+hp+'%"></i></div><div class="tmcs"><span>체력 '+hp+'</span><span>허기 '+(m.food==null?'-':m.food)+'</span><span>갈증 '+(m.water==null?'-':m.water)+'</span><span>감염 '+(m.inf==null?'-':m.inf)+'</span></div><div class="tmeq">'+eq+(m.fx?'<em>'+esc(m.fx)+'</em>':'')+'</div></div>'}
 async function draw(){const c=ensureCard();if(!c)return;
  if(!ready){c.innerHTML='<h3>🤝 팀 벙커</h3><div class="tmn">연결 확인 중…</div>';return}
- if(!canUse()){c.innerHTML='<h3>🤝 팀 벙커</h3><div class="tmn">이 화면에서는 팀 기능을 쓸 수 없어요. (로그인한 상태로, 공유 링크에서 열어야 해요)</div>';return}
- if(!T){c.innerHTML='<h3>🤝 팀 벙커</h3><div>친구들과 같은 벙커를 함께 꾸며요. 창고·시설·가구가 팀 전체에 공유돼요. 가방과 장비, 체력은 각자 따로예요.</div>'+(canW===false?'<div class="tmn">⚠ 보기 전용 권한이라 팀에 저장은 못 해요. 기여자(편집 가능) 권한이 필요해요.</div>':'')+'<div class="tmr"><button class="pri" id="tmNew">새 팀 벙커 만들기</button></div><div class="tmr"><input id="tmIn" maxlength="6" placeholder="초대 코드"><button id="tmJoin">참가</button></div>';
+ if(!canUse()){c.innerHTML='<h3>🤝 팀 벙커</h3><div class="tmn">이 화면에서는 팀 기능을 쓸 수 없어요. (서버 연결에 실패했어요. 새로고침해 보세요)</div>';return}
+ if(!T){c.innerHTML='<h3>🤝 팀 벙커</h3><div>친구들과 같은 벙커를 함께 꾸며요. 창고·시설·가구가 팀 전체에 공유돼요. 가방과 장비, 체력은 각자 따로예요.</div><div class="tmr"><button class="pri" id="tmNew">새 팀 벙커 만들기</button></div><div class="tmr"><input id="tmIn" maxlength="6" placeholder="초대 코드"><button id="tmJoin">참가</button></div>';
   $('tmNew').onclick=createTeam;$('tmJoin').onclick=()=>joinTeam(($('tmIn').value||'').trim().toUpperCase());return}
- const st=Object.values(T.stash).filter(n=>n>0),total=st.reduce((a,b)=>a+b,0),ids=Object.keys(T.members),pf=await names(ids),now=Date.now();
- const ml=ids.map(i=>{const p=pf[i]||{},on=now-(T.members[i].last||0)<6*60000;return esc(p.name||'팀원')+(i===uid?'(나)':'')+(on?' 🟢':' ⚪')}).join(' · ');
- c.innerHTML='<h3>🤝 팀 벙커</h3><div>초대 코드 <span class="tmcode">'+esc(T.code)+'</span><button id="tmCp">복사</button></div><div class="tmn">팀원 '+ids.length+'명: '+(ml||'-')+'</div><div class="tmn">공용 창고 '+st.length+'종 · '+total+'개 · 시설과 가구는 팀 전체가 같이 써요</div>'+(canW===false?'<div class="tmn">⚠ 보기 전용 권한이라 변경은 저장되지 않아요.</div>':'')+'<div class="tmr"><button class="pri" id="tmSt">📦 공용 창고</button><button id="tmLv">팀 나가기</button></div>';
- $('tmSt').onclick=openM;$('tmLv').onclick=leaveTeam;$('tmCp').onclick=()=>{try{navigator.clipboard.writeText(T.code);say('코드를 복사했어요')}catch(e){say('코드: '+T.code)}}}
+ const ids=Object.keys(T.members).sort((a,b)=>a===uid?-1:b===uid?1:0),pf=await names(ids),now=Date.now(),cnt=Object.keys(T.tg||{}).length;
+ if(!T)return;
+ c.innerHTML='<h3>🤝 팀 벙커</h3><div>초대 코드 <span class="tmcode">'+esc(T.code)+'</span><button id="tmCp">복사</button></div><div class="tmn">팀원 '+ids.length+'명 · 공용 창고 '+cnt+'개 · 시설과 가구는 팀 전체가 같이 써요</div><div class="tmcards">'+ids.map(i=>cardHtml(i,pf,now)).join('')+'</div><div class="tmr"><button class="pri" id="tmSt">📦 공용 창고 열기</button><button id="tmLv">팀 나가기</button></div>';
+ $('tmSt').onclick=()=>{try{view('inv');const h=$('tboxHead');h&&h.scrollIntoView({block:'start'})}catch(e){}};$('tmLv').onclick=leaveTeam;$('tmCp').onclick=()=>{try{navigator.clipboard.writeText(T.code);say('코드를 복사했어요')}catch(e){say('코드: '+T.code)}}}
 /* ---------- init ---------- */
 async function init(){try{await Promise.race([window.__fbReady||0,sleep(10000)])}catch(e){}try{if(window.claude&&claude.use){db=await claude.use('db');usr=await claude.use('user');if(usr){uid=await usr.id();canW=await usr.can('data.write')}}}catch(e){console.error(e)}
  ready=true;draw();if(canUse()&&SAVE.team&&SAVE.team.code)enter(SAVE.team.code)}
 /* ---------- team lifecycle ---------- */
-function stopSubs(){if(T&&T.subs)T.subs.forEach(u=>{try{u()}catch(e){}});clearInterval(hb);hb=null}
-function enter(code){stopSubs();T={code,subs:[],stash:{},members:{},pieces:{},base:null,bl:false,pl:false,last:null};const P='teams/'+code,err=e=>console.error(e);
+function clearTB(){clearInterval(tk);clearInterval(ck);tk=ck=null;try{for(let n=items.length-1;n>=0;n--)if(items[n].grid==='tbox'||items[n].rid)if(items[n].grid==='tbox')items.splice(n,1);G.tbox.on=false;render()}catch(e){}}
+function stopSubs(){if(T&&T.subs)T.subs.forEach(u=>{try{u()}catch(e){}});clearInterval(hb);hb=null;clearTB()}
+let tk=null,ck=null,busyT=false,lastCard='',lastCardT=0;const syn={},taking=new Set();
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function myCard(){const g=k=>items.find(i=>i.grid===k),eq=['head','body','main','side','pack'].map(k=>{const i=g(k);return i?{ic:i.ic,n:i.name}:null}).filter(Boolean);
+ let fx='';try{fx=S.fracture?'골절':S.bleeding>0?'출혈':S.woundInfection>=50?'상처 감염':S.infection>=80?'중증 감염':S.infection>=50?'감염 증상':S.fatigue>=80?'극심한 피로':S.water<=25?'심한 갈증':S.food<=25?'심한 허기':''}catch(e){}
+ let nm='';try{nm=localStorage.getItem('hh_nick')||''}catch(e){}
+ return{name:nm,hp:Math.round(S.hp),food:Math.round(S.food),water:Math.round(S.water),inf:Math.round(S.infection),raid:mode==='raid'?1:0,fx,eq}}
+function pushCard(force){if(!T||canW===false||document.hidden&&!force)return;const c=myCard(),j=JSON.stringify(c),now=Date.now();if(!force&&(j===lastCard&&now-lastCardT<120000||now-lastCardT<8000))return;lastCard=j;lastCardT=now;db.doc('teams/'+T.code+'/members/'+uid).set(Object.assign({last:now},c)).catch(()=>{})}
+function applyGrid(){if(!T||!T.tgl)return;
+ if(mode!=='base'){for(let n=items.length-1;n>=0;n--)if(items[n].grid==='tbox')items.splice(n,1);return}
+ G.tbox.on=true;const tg=T.tg||{},have=new Map();items.forEach(i=>{if(i.rid)have.set(i.rid,i)});
+ for(const rid in tg){if(taking.has(rid))continue;const d=tg[rid];if(!D[d.k])continue;const it=have.get(rid);
+  if(!it){const o=mkItem({k:d.k,x:d.x|0,y:d.y|0,r:!!d.r},'tbox');if(!o)continue;o.rid=rid;if(!fits(o,'tbox',o.x,o.y,o.r,o.id)){o.grid='tmp';const sp=spot(o,'tbox');if(sp){Object.assign(o,sp,{grid:'tbox'})}else{items.splice(items.indexOf(o),1);continue}}syn[rid]={x:o.x,y:o.y,r:!!o.r}}
+  else if(it.grid==='tbox'&&!(drag&&drag.it===it)){const s=syn[rid]||{};if(s.x!==(d.x|0)||s.y!==(d.y|0)||s.r!==!!d.r){if(s.x===it.x&&s.y===it.y&&s.r===it.r||!s.x&&s.x!==0){it.x=d.x|0;it.y=d.y|0;it.r=!!d.r}syn[rid]={x:d.x|0,y:d.y|0,r:!!d.r}}}}
+ for(let n=items.length-1;n>=0;n--){const it=items[n];if(it.grid==='tbox'&&it.rid&&!tg[it.rid]&&!it.pend){delete syn[it.rid];items.splice(n,1)}}
+ try{render()}catch(e){}}
+async function tick(){if(!T||!T.tgl||mode!=='base'||busyT||drag&&drag.moved)return;busyT=true;const P='teams/'+T.code+'/tgrid/';
+ try{for(const it of items.slice()){
+  if(it.grid==='tbox'&&!it.rid){it.rid=newId();it.pend=1;syn[it.rid]={x:it.x,y:it.y,r:!!it.r};
+   try{await db.doc(P+it.rid).set({k:it.key,x:it.x,y:it.y,r:it.r?1:0})}catch(e){console.error(e);const j=items.indexOf(it);if(j>=0)items.splice(j,1);delete syn[it.rid];add(it.key,'box');bsync();say('공용 창고에 넣지 못했어요')}
+   finally{delete it.pend}
+   try{render()}catch(e){}continue}
+  if(it.rid&&it.grid!=='tbox'){const rid=it.rid;it.rid=null;taking.add(rid);let ok=false;
+   try{ok=await db.takeDoc(P+rid)}catch(e){console.error(e)}
+   taking.delete(rid);delete syn[rid];
+   if(ok){bsync();say(it.name+' 꺼냈어요')}else{const j=items.indexOf(it);if(j>=0)items.splice(j,1);say('다른 팀원이 먼저 가져갔거나 실패했어요')}
+   try{render()}catch(e){}continue}
+  if(it.rid&&it.grid==='tbox'){const s=syn[it.rid];if(s&&(s.x!==it.x||s.y!==it.y||s.r!==!!it.r)){syn[it.rid]={x:it.x,y:it.y,r:!!it.r};
+   try{const ok=await db.moveDoc(P+it.rid,{k:it.key,x:it.x,y:it.y,r:it.r?1:0});if(!ok){const j=items.indexOf(it);if(j>=0)items.splice(j,1);try{render()}catch(e){}}}catch(e){console.error(e)}}}}}
+ finally{busyT=false}}
+function toTeam(){const it=get(sel);if(!T||mode!=='base')return;if(!it)return say('먼저 아이템을 선택하세요');if(it.grid!=='box'&&it.grid!=='bag')return say('창고나 가방 안의 물건만 옮길 수 있어요');const s=spot(it,'tbox');if(!s)return say('공용 창고에 자리가 없어요');Object.assign(it,s,{grid:'tbox'});try{render()}catch(e){}}
+function fromTeam(){const it=get(sel);if(!T||mode!=='base')return;if(!it||it.grid!=='tbox')return say('공용 창고의 아이템을 먼저 선택하세요');let s=spot(it,'box');if(!s&&repackGrid('box'))s=spot(it,'box');if(!s)return say('내 창고에 자리가 없어요');Object.assign(it,s,{grid:'box'});try{render()}catch(e){}}
+function enter(code){stopSubs();T={code,subs:[],stash:{},tg:{},tgl:false,members:{},pieces:{},base:null,bl:false,pl:false,last:null};const P='teams/'+code,err=e=>console.error(e);
  T.subs.push(db.doc(P+'/state/base').onSnapshot(s=>{T.base=s.exists?s.data():{};T.bl=true;applyAll()},err));
  T.subs.push(db.collection(P+'/bunker').onSnapshot(q=>{const m={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k)m[d.id]=x});T.pieces=m;T.pl=true;applyAll()},err));
- T.subs.push(db.collection(P+'/stash').onSnapshot(q=>{const m={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k&&x.n>0)m[x.k]=x.n});T.stash=m;draw();if($('tmM')&&$('tmM').classList.contains('on'))drawM()},err));
+ T.subs.push(db.collection(P+'/tgrid').onSnapshot(q=>{const m={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k)m[d.id]=x});T.tg=m;T.tgl=true;applyGrid();draw()},err));
  T.subs.push(db.collection(P+'/members').onSnapshot(q=>{const m={};q.docs.forEach(d=>{m[d.id]=d.data()||{}});T.members=m;draw()},err));
- const beat=()=>{if(!document.hidden&&canW!==false)db.doc(P+'/members/'+uid).set({last:Date.now()}).catch(()=>{})};beat();hb=setInterval(beat,150000);draw()}
+ lastCard='';lastCardT=0;pushCard(true);hb=setInterval(()=>pushCard(true),150000);ck=setInterval(()=>pushCard(false),5000);tk=setInterval(tick,400);draw()}
 async function createTeam(){if(!canUse())return;if(canW===false)return say('쓰기 권한이 없어요');const code=mkCode(),P='teams/'+code;
  try{await db.doc(P).set({created:Date.now(),v:1});await db.doc(P+'/state/base').set({fac:Object.assign(FK(),cp(SAVE.facilities||{})),lv:(SAVE.bunker&&SAVE.bunker.level)||0,t:Date.now()});
  for(const p of ((SAVE.bunker&&SAVE.bunker.placed)||[]))await db.doc(P+'/bunker/'+pid(p)).set({k:p.k,x:p.x,y:p.y});
@@ -4675,7 +4727,10 @@ function drawM(){const m=$('tmM');if(!m||!m.classList.contains('on')||!T)return;
 try{const _bs=bsync;bsync=function(){const r=_bs.apply(this,arguments);schedule();return r}}catch(e){console.error(e)}
 try{const _uf=upgradeFacility;upgradeFacility=function(){const r=_uf.apply(this,arguments);schedule();return r}}catch(e){console.error(e)}
 try{const _rl=renderLounge;renderLounge=function(){const r=_rl.apply(this,arguments);ensureCard();draw();return r}}catch(e){console.error(e)}
-window.__TM={get T(){return T},putTeam,takeTeam,createTeam,joinTeam,leaveTeam,push};
+
+try{const _r=render;render=function(){const r=_r.apply(this,arguments);try{const on=!!(T&&T.tgl&&mode==='base'&&!(typeof storageLocked!=='undefined'&&storageLocked));G.tbox.on=on;const a=$('tbox'),h=$('tboxHead'),b=$('tboxBtns');if(a){a.style.display=on?'':'none';h.style.display=on?'':'none';b.style.display=on?'':'none';if(on)$('tboxl').textContent='🤝 팀 공용 창고 · '+T.code+' ('+G.tbox.cols+'×'+G.tbox.rows+')'}}catch(e){}return r}}catch(e){console.error(e)}
+try{$('bToTeam').onclick=toTeam;$('bFromTeam').onclick=fromTeam;$('bSortTeam').onclick=()=>{if(!T||mode!=='base')return;sortG('tbox');try{render()}catch(e){}}}catch(e){console.error(e)}
+window.__TM={get T(){return T},tick,toTeam,fromTeam,putTeam,takeTeam,createTeam,joinTeam,leaveTeam,push};
 try{const AP=window.__APPS;AP.push({id:'team',n:'팀 벙커',ic:'folder',bg:'🤝',run:()=>{const b=AP.find(a=>a.id==='base');b&&b.run()}});window.__bi&&window.__bi()}catch(e){console.error(e)}
 init();
 })();
