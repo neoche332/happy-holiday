@@ -774,23 +774,24 @@ function updateFightOdds(){if(!enemy)return;const w=weaponProfile(),ev=evadeChan
 function startAmbush(){if(V!=='map'||enemy||S.hp<=0)return false;enemy=pickEnemy();enemy.max=enemy.hp;guarding=false;ambushFirst=true;showFight(enemy.art);$('enemyName').textContent=enemy.name+' · 출현 가중치 '+enemy.weight+'%';$('enemyStats').textContent='적 체력 '+enemy.hp+' / '+enemy.max+' · 공격력 '+enemy.atk+' · 명중률 '+pct(enemy.acc);$('fightMsg').textContent=enemy.desc+'! 갑자기 달려듭니다.';$('ambush').style.display='flex';updateFightOdds();clearInterval(hold);clearInterval(exploreTimer);return true}
 function fightHud(){if(!enemy)return;$('enemyStats').textContent='적 체력 '+Math.max(0,enemy.hp)+' / '+enemy.max+' · 공격력 '+enemy.atk+' · 명중률 '+pct(Math.min(.95,enemy.acc+(ambushFirst?.08:0)))+' · 내 체력 '+Math.round(S.hp);updateFightOdds();saveStatus()}
 function applyInjury(dmg){if(S.bleeding<=0&&rnd()<(dmg>=12?.30:.16)){S.bleeding=100;$('fightMsg').textContent+=' 출혈 발생! 붕대나 구급상자가 필요해요.'}if(!S.fracture&&dmg>=12&&rnd()<.09){S.fracture=1;$('fightMsg').textContent+=' 뼈가 부러졌어요! 부목으로 치료하세요.'}if(rnd()<.18){S.woundInfection=Math.min(100,S.woundInfection+20);$('fightMsg').textContent+=' 상처가 오염됐어요.'}}
-function enemyTurn(){if(!enemy)return;const acc=Math.min(.95,enemy.acc+(ambushFirst?.08:0));ambushFirst=false;if(rnd()>=acc){$('fightMsg').textContent=enemy.name+'의 공격이 빗나갔어요!';guarding=false;fightHud();return}if(rnd()<evadeChance()){$('fightMsg').textContent='간발의 차이로 공격을 회피했어요!';guarding=false;fightHud();return}let dmg=enemy.atk;if(guarding){if(rnd()<.75){dmg=Math.max(1,Math.ceil(dmg*.30));$('fightMsg').textContent='방어 성공! 피해를 70% 줄였어요. '+dmg+' 피해.'}else $('fightMsg').textContent='방어 실패! 공격을 그대로 맞았어요. '+dmg+' 피해.';guarding=false}else $('fightMsg').textContent=enemy.name+'의 공격이 적중! '+dmg+' 피해를 입었어요.';S.hp=Math.max(0,S.hp-dmg);S.infection=Math.min(100,S.infection+Math.max(2,Math.round(dmg*.55)));applyInjury(dmg);hud();fightHud();if(S.hp<=0){$('ambush').style.display='none';enemy=null;die()}}
+const ARM={helmet:.12,vest:.25,rhood:.04,rvest:.08};function armorRate(){let r=0;for(const i of items)if((i.grid==='head'||i.grid==='body')&&ARM[i.key])r+=ARM[i.key];return Math.min(.5,r)}function armorDmg(d){const r=armorRate();return r?Math.max(1,Math.round(d*(1-r))):d}
+function enemyTurn(){if(!enemy)return;const acc=Math.min(.95,enemy.acc+(ambushFirst?.08:0));ambushFirst=false;if(rnd()>=acc){$('fightMsg').textContent=enemy.name+'의 공격이 빗나갔어요!';guarding=false;fightHud();return}if(rnd()<evadeChance()){$('fightMsg').textContent='간발의 차이로 공격을 회피했어요!';guarding=false;fightHud();return}let dmg=armorDmg(enemy.atk);if(guarding){if(rnd()<.75){dmg=Math.max(1,Math.ceil(dmg*.30));$('fightMsg').textContent='방어 성공! 피해를 70% 줄였어요. '+dmg+' 피해.'}else $('fightMsg').textContent='방어 실패! 공격을 그대로 맞았어요. '+dmg+' 피해.';guarding=false}else $('fightMsg').textContent=enemy.name+'의 공격이 적중! '+dmg+' 피해를 입었어요.';S.hp=Math.max(0,S.hp-dmg);S.infection=Math.min(100,S.infection+Math.max(2,Math.round(dmg*.55)));applyInjury(dmg);hud();fightHud();if(S.hp<=0){$('ambush').style.display='none';enemy=null;die()}}
 function finishFight(){const defeated=enemy.name;saveStatus();enemy=null;$('ambush').style.display='none';let it=null;if(rnd()<.70){const loot=['bandage','can','ammo','battery','water'][ri(0,4)];it=add(loot,'bag')}msg(defeated+' 처치! '+(it?'전리품을 챙겼어요.': '전리품 획득 실패 (드롭 확률 70%) 또는 가방 공간 부족'));draw();render();if(activeRegion){explorePaused=false;runExplore()}}
 function attackEnemy(){if(!enemy)return;S.fatigue=Math.min(100,S.fatigue+1.5);const w=weaponProfile();let dmg=w.damage,hitChance=w.hit;if(w.usesAmmo){const ammo=gunAm();if(ammo){gunUse();dmg+=8}else{dmg=8;hitChance=.70;$('fightMsg').textContent=gunReload(true)?'총이 비었어요! 탄약을 급히 장전하느라 이번엔 약한 개머리판 공격!':'장전된 탄약이 없어요! 명중률 70%의 개머리판 공격을 시도합니다.'}}
 if(rnd()>=hitChance){$('fightMsg').textContent='공격이 빗나갔어요! ('+pct(hitChance)+')';enemyTurn();return}enemy.hp-=dmg;if(enemy.hp<=0){finishFight();return}$('fightMsg').textContent='공격 성공! '+dmg+' 피해를 줬어요. ('+pct(hitChance)+')';enemyTurn();fightHud();render()}
 function guardEnemy(){if(!enemy)return;S.fatigue=Math.min(100,S.fatigue+1);guarding=true;$('fightMsg').textContent='방어 자세! 적 공격을 막을 확률 75%, 성공하면 피해 70% 감소.';enemyTurn()}
 function fleeEnemy(){if(!enemy)return;S.fatigue=Math.min(100,S.fatigue+2);const chance=fleeChance();if(rnd()<chance){saveStatus();$('ambush').style.display='none';msg(enemy.name+'에게서 벗어났어요. (도주 성공 '+pct(chance)+')');enemy=null;draw();if(activeRegion){explorePaused=false;runExplore()}}else{$('fightMsg').textContent='도주 실패! ('+pct(chance)+') 적이 길을 막았습니다.';enemyTurn()}}
-function healFight(){if(!enemy)return;const it=items.find(i=>(i.key==='bandage'||i.key==='medkit')&&i.grid==='bag');if(!it){$('fightMsg').textContent='가방에 붕대나 구급상자가 없어요.';enemyTurn();return}const amount=it.key==='medkit'?45:it.key==='bandage'?12:0;S.hp=Math.min(100,S.hp+amount);const tr=treatWounds(it.key==='medkit'?'all':'one');items.splice(items.indexOf(it),1);hud();$('fightMsg').textContent=(it.key==='medkit'?'구급상자': '붕대')+' 사용! '+(amount?'체력 '+amount+' 회복, ':'')+(tr||'처치할 상처가 없어요.');enemyTurn();render()}
+function healFight(){if(!enemy)return;const it=items.find(i=>(i.key==='bandage'||i.key==='medkit')&&i.grid==='bag')||items.find(i=>i.key==='rbandage'&&i.grid==='bag');if(!it){$('fightMsg').textContent='가방에 붕대나 구급상자가 없어요.';enemyTurn();return}const amount=it.key==='medkit'?45:it.key==='bandage'?12:it.key==='rbandage'?5:0;S.hp=Math.min(100,S.hp+amount);const tr=treatWounds(it.key==='medkit'?'all':'one',it.key==='rbandage'?40:90);items.splice(items.indexOf(it),1);hud();$('fightMsg').textContent=(it.key==='medkit'?'구급상자':it.key==='rbandage'?'허름한 붕대':'붕대')+' 사용! '+(amount?'체력 '+amount+' 회복, ':'')+(tr||'처치할 상처가 없어요.');enemyTurn();render()}
 $('bAttack').onclick=attackEnemy;$('bGuard').onclick=guardEnemy;$('bFlee').onclick=fleeEnemy;$('bFightUse').onclick=healFight;
 function saveStatus(){if(typeof SAVE!=='undefined'){SAVE.status={...S};sv()}}
 function hud(){for(const k of Object.keys(S)){const v=Math.round(S[k]);if($('b'+k))$('b'+k).style.width=v+'%';if($('v'+k))$('v'+k).textContent=v+'%'}if($('binjury'))$('binjury').style.width=Math.max(S.bleeding,S.woundInfection)+'%';if($('vinjury'))$('vinjury').textContent=(S.bleeding>0?'출혈 ':'')+(S.fracture?'골절 ':'')+'상처감염 '+Math.round(S.woundInfection)+'%'}
 function die(){SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.losses++;$('dmsg').textContent=(S.infection>=100?'감염이 전신으로 퍼져':S.food<=0&&S.water<=0?'굶주림과 탈수':S.food<=0?'굶주림':S.water<=0?'탈수':'부상과 감염')+' 쓰러졌어요. 가져간 장비는 잃었어요';SAVE.mode='base';SAVE.load=[];Object.assign(S,{hp:100,food:75,water:75,fatigue:10,infection:0,bleeding:0,fracture:0,woundInfection:0,wounds:[]});SAVE.status={...S};sv();$('dead').style.display='flex';clearInterval(hold)}
-function tick(){tickWounds();S.food=Math.max(0,S.food-.35);S.water=Math.max(0,S.water-.5);if(S.bleeding>0){S.hp=Math.max(0,S.hp-1);S.woundInfection=Math.min(100,S.woundInfection+.8)}if(S.woundInfection>=50)S.infection=Math.min(100,S.infection+.25);if(S.woundInfection>=80)S.hp=Math.max(0,S.hp-.5);
+function tick(){tickWounds();S.food=Math.max(0,S.food-.35);S.water=Math.max(0,S.water-.5);if(S.bleeding>0){S.hp=Math.max(0,S.hp-Math.min(1.2,.4*Math.max(1,wnds().filter(x=>x.bleed&&!x.band).length)));S.woundInfection=Math.min(100,S.woundInfection+.8)}if(S.woundInfection>=50)S.infection=Math.min(100,S.infection+.25);if(S.woundInfection>=80)S.hp=Math.max(0,S.hp-.5);
 if(S.food<=0||S.water<=0)S.hp=Math.max(0,S.hp-2);else if(S.food>50&&S.water>50&&S.infection<50)S.hp=Math.min(100,S.hp+.4);
 if(S.infection>=50)S.hp=Math.max(0,S.hp-(S.infection>=80?1.2:.35));if(S.infection>=100)S.hp=0;
 syncWounds();hud();saveStatus();if(S.hp<=0)return die();
 if(S.infection>=80)msg('감염이 심각해요! 항생제를 사용하거나 귀환해야 해요');else if(S.infection>=50)msg('감염 증상이 나타나고 있어요. 항생제가 필요해요');else if(S.food<=0||S.water<=0)msg('체력이 줄고 있어요! 먹거나 마셔야 해요');else if(S.water<=25)msg('갈증이 심해요. 물을 찾으세요');else if(S.food<=25)msg('허기가 심해요. 식량을 찾으세요');else if(S.fatigue>=80)msg('극심한 피로! 이동과 공격 효율이 떨어져요')}
-function useIt(){const it=get(sel);if(!it)return toast('먼저 아이템을 선택하세요');if(it.grid!=='bag')return toast('가방에 넣어야 쓸 수 있어요');let result='';if(it.key==='bandage'){const r=treatWounds('one');if(r){result=r}else{const n=Math.min(15,100-S.hp);S.hp+=n;result='체력 +'+n}}else if(it.key==='medkit'){const n=Math.min(45,100-S.hp);S.hp+=n;const r=treatWounds('all');result='체력 +'+n+(r?' · '+r:'')}else if(it.key==='antiseptic'){const r=disinfect();if(!r)return toast('소독할 상처가 없어요');const i0=S.infection;S.infection=Math.max(0,S.infection-10);result=r+(i0>S.infection?' · 감염도 -'+Math.round(i0-S.infection):'')}else if(it.key==='splint'){const r=splintWound();if(!r)return toast('치료할 골절이 없어요');result=r}else{const u=USE[it.key];if(!u)return toast('사용할 수 없는 아이템이에요');const neg=u[1]<0;if(neg?S[u[0]]<=0:S[u[0]]>=100)return toast(neg?'감염되지 않았어요':'이미 최대 수치예요');const before=S[u[0]];S[u[0]]=Math.max(0,Math.min(100,S[u[0]]+u[1]));result=LAB[u[0]]+' '+(neg?'-':'+')+Math.round(Math.abs(S[u[0]]-before));if(USEX[it.key])result+=USEX[it.key]()}items=items.filter(i=>i!==it);sel=null;hud();saveStatus();render();toast(it.name+' 사용: '+result)}
+function useIt(){const it=get(sel);if(!it)return toast('먼저 아이템을 선택하세요');if(it.grid!=='bag')return toast('가방에 넣어야 쓸 수 있어요');let result='';if(it.key==='bandage'||it.key==='rbandage'){const rb=it.key==='rbandage',r=treatWounds('one',rb?40:90);if(r){result=r}else{const n=Math.min(rb?6:15,100-S.hp);S.hp+=n;result='체력 +'+n}}else if(it.key==='medkit'){const n=Math.min(45,100-S.hp);S.hp+=n;const r=treatWounds('all');result='체력 +'+n+(r?' · '+r:'')}else if(it.key==='antiseptic'||it.key==='rantisep'){const ra=it.key==='rantisep',r=disinfect(ra?20:50);if(!r)return toast('소독할 상처가 없어요');const i0=S.infection;S.infection=Math.max(0,S.infection-(ra?4:10));result=r+(i0>S.infection?' · 감염도 -'+Math.round(i0-S.infection):'')}else if(it.key==='splint'){const r=splintWound();if(!r)return toast('치료할 골절이 없어요');result=r}else{const u=USE[it.key];if(!u)return toast('사용할 수 없는 아이템이에요');const neg=u[1]<0;if(neg?S[u[0]]<=0:S[u[0]]>=100)return toast(neg?'감염되지 않았어요':'이미 최대 수치예요');const before=S[u[0]];S[u[0]]=Math.max(0,Math.min(100,S[u[0]]+u[1]));result=LAB[u[0]]+' '+(neg?'-':'+')+Math.round(Math.abs(S[u[0]]-before));if(USEX[it.key])result+=USEX[it.key]()}items=items.filter(i=>i!==it);sel=null;hud();saveStatus();render();toast(it.name+' 사용: '+result)}
 const EXIT=(()=>{for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='X')return[x,y]})();
 function cmp(){const dx=EXIT[0]-PX,dy=EXIT[1]-PY,d=Math.abs(dx)+Math.abs(dy),ax=Math.abs(dx),ay=Math.abs(dy),ar=ax>ay*1.5?(dx>0?'▶':'◀'):ay>ax*1.5?(dy>0?'▼':'▲'):(dx>0?(dy>0?'↘':'↗'):(dy>0?'↙':'↖'));$('cmp').textContent=d?'탈출 지점 '+ar+' '+d+'칸':'탈출 지점 도착!'}
 function win(){SAVE.rest=1;sv();V='end';clearInterval(hold);const l=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')),kg=l.reduce((a,i)=>a+i.kg,0);$('dmsg').textContent='탈출 성공! 챙긴 아이템 '+l.length+'개 · '+kg.toFixed(1)+'kg';$('dead').style.display='flex'}
@@ -1086,9 +1087,9 @@ if(x.band){x.heal+=t.h*(x.dirt<50?1:.3);x.dirt=Math.max(0,x.dirt-.08);if(--x.ban
 else{x.dirt=Math.min(100,x.dirt+t.d*(x.bleed?1:.4));x.heal+=t.h*.25;if(x.type==='bite')S.infection=Math.min(100,S.infection+.15)}}
 if(x.heal>=100){w.splice(w.indexOf(x),1);try{msg(x.part+' '+t.n+'이(가) 나았어요')}catch(e){}}}
 syncWounds()}
-function treatWounds(m){const w=wnds().filter(x=>x.type!=='fracture'&&!x.band);if(!w.length)return '';const rk=x=>(x.bleed?100:0)+x.dirt+({bite:30,cut:20}[x.type]||0);w.sort((a,b)=>rk(b)-rk(a));const tg=m==='all'?w:[w[0]];
-tg.forEach(x=>{x.band=1;x.bandT=90;x.bleed=false;if(m==='all')x.dirt=Math.max(0,x.dirt-30)});syncWounds();return tg.map(x=>x.part+' '+WT[x.type].n).join(', ')+' 처치'}
-function disinfect(){const w=wnds().filter(x=>x.type!=='fracture'&&x.dirt>0).sort((a,b)=>b.dirt-a.dirt)[0];if(!w)return '';const n=Math.min(50,Math.round(w.dirt));w.dirt-=n;syncWounds();return w.part+' '+WT[w.type].n+' 소독 (오염 -'+n+')'}
+function treatWounds(m,T){const w=wnds().filter(x=>x.type!=='fracture'&&!x.band);if(!w.length)return '';const rk=x=>(x.bleed?100:0)+x.dirt+({bite:30,cut:20}[x.type]||0);w.sort((a,b)=>rk(b)-rk(a));const tg=m==='all'?w:[w[0]];
+tg.forEach(x=>{x.band=1;x.bandT=T||90;x.bleed=false;if(m==='all')x.dirt=Math.max(0,x.dirt-30)});syncWounds();return tg.map(x=>x.part+' '+WT[x.type].n).join(', ')+' 처치'}
+function disinfect(mx){const w=wnds().filter(x=>x.type!=='fracture'&&x.dirt>0).sort((a,b)=>b.dirt-a.dirt)[0];if(!w)return '';const n=Math.min(mx||50,Math.round(w.dirt));w.dirt-=n;syncWounds();return w.part+' '+WT[w.type].n+' 소독 (오염 -'+n+')'}
 function splintWound(){const w=wnds().find(x=>x.type==='fracture'&&!x.splint);if(!w)return '';w.splint=1;syncWounds();return w.part+' 골절 부목 고정'}
 function restWounds(){const w=wnds();for(const x of w.slice()){if(x.type==='scratch'){w.splice(w.indexOf(x),1);continue}if(x.band||x.splint){x.heal+=60;x.bandT=Math.max(x.bandT,30);if(x.heal>=100)w.splice(w.indexOf(x),1)}}syncWounds();SAVE.status={...S};sv()}
 function woundText(){const w=wnds();if(!w.length)return '없음';return w.map(x=>x.part+' '+WT[x.type].n+' · '+(x.type==='fracture'?(x.splint?'부목 고정':'고정 필요'):x.band?'붕대 감음':x.bleed?'출혈 중':'열린 상처')+(x.dirt>=50?' · 오염':'')).join('<br>')}
@@ -1474,7 +1475,7 @@ const _vw=view;view=function(v){_vw(v);try{const cv=$('charView');for(let a=cv.p
 const _rc2=renderCharacter;renderCharacter=function(){_rc2();try{const el=$('charStats'),V3={};el.querySelectorAll('.cs-c').forEach(c=>V3[c.querySelector('small').textContent]=c.querySelector('b').textContent);
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),f1=x=>(x>1?x/100:(+x||0));let hit=0,ev=0,fl=0;try{hit=f1(weaponProfile().hit);ev=f1(evadeChance());fl=f1(fleeChance())}catch(e){}
 const mn=items.find(i=>i.grid==='main'),sd=items.find(i=>i.grid==='side'),hm=items.find(i=>i.grid==='head'),vs=items.find(i=>i.grid==='body');
-const def=cl((hm?2:0)+(vs?3:0),0,5),fire=cl((mn?(mn.key==='rifle'?4:3):0)+(sd?1:0),0,5),sp=moveSpeed(),spd=cl(sp/1.04*5,0,5),wr=cl(carryKg()/LIM(),0,1);
+const def=cl(armorRate()*20,0,5),fire=cl((mn?(mn.key==='rifle'?4:3):0)+(sd?1:0),0,5),sp=moveSpeed(),spd=cl(sp/1.04*5,0,5),wr=cl(carryKg()/LIM(),0,1);
 const bar=(l,p,c,t)=>'<div class="ab"><span>'+l+'</span><div class="at"><u style="width:'+cl(p,0,100).toFixed(0)+'%;background:'+c+'"></u></div><em>'+(t!=null?t:Math.round(p))+'</em></div>';
 const sc='<div class="an-sc"><span></span><span><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i></span><span></span></div>';
 const b1=bar('체력',S.hp,'#c9423b')+bar('허기',S.food,'#d6a34a')+bar('갈증',S.water,'#5b8ec9')+bar('피로',S.fatigue,'#8a7a9a')+bar('감염도',S.infection,'#6a9a63')+bar('상처 감염',S.woundInfection,'#a0603a');
@@ -2853,6 +2854,7 @@ const curMode=()=>{try{return mode}catch(e){return'base'}};
 /* ---------- pixel icons ---------- */
 function pix(kind){const c=document.createElement('canvas');c.width=c.height=22;const x=c.getContext('2d');const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};const OL='#7a2e29';
  if(kind==='sprout'){R(3,14,16,7,OL);R(4,14,14,6,'#c9423b');R(4,14,14,2,'#e06a5e');R(2,13,18,2,OL);R(3,13,16,1,'#8a5a30');R(10,6,2,7,'#4f7a2a');R(5,4,6,4,'#6a9a63');R(4,5,2,2,'#6a9a63');R(6,4,3,1,'#8fd080');R(12,2,6,5,'#6a9a63');R(17,3,2,2,'#6a9a63');R(13,2,3,1,'#8fd080');R(9,17,4,2,'#f8f1dc')}
+ else if(kind==='tchat'){R(1,2,20,14,OL);R(2,3,18,12,'#dff0d4');R(5,16,4,4,OL);R(6,16,2,3,'#dff0d4');R(5,6,12,1,'#6a9a63');R(5,9,9,1,'#6a9a63');R(5,12,11,1,'#6a9a63')}
  else if(kind==='chat'){R(1,2,16,12,OL);R(2,3,14,10,'#f8f1dc');R(4,14,4,3,OL);R(5,14,2,2,'#f8f1dc');R(5,6,2,1,'#c9423b');R(4,7,4,1,'#c9423b');R(5,8,2,1,'#c9423b');R(10,6,4,1,'#ddd2b4');R(10,8,3,1,'#ddd2b4');R(8,8,13,11,OL);R(9,9,11,9,'#f4a3ae');R(16,19,4,3,OL);R(17,19,2,2,'#f4a3ae');R(11,11,2,1,'#c9423b');R(15,11,2,1,'#c9423b');R(10,12,8,2,'#c9423b');R(11,14,6,1,'#c9423b');R(12,15,4,1,'#c9423b');R(13,16,2,1,'#c9423b');R(11,11,1,1,'#fff')}
  else if(kind==='rod'){R(0,17,22,5,'#4a72b0');R(0,17,22,1,'#8fb0dc');R(3,19,5,1,'#6f95cc');R(12,20,6,1,'#6f95cc');for(let i=0;i<15;i++)R(2+i,17-i,2,2,i<4?OL:'#8a5a30');R(4,13,4,4,OL);R(5,14,2,2,'#c9c0a8');R(18,2,1,13,'#f8f1dc');R(17,13,3,2,'#c9423b');R(17,15,3,2,'#ffffff');R(16,16,5,1,'#8fb0dc')}
  else if(kind==='trophy'){const G='#f0bc55',H='#f7d27f',Dk='#d99a3a';R(4,2,14,10,OL);R(5,3,12,8,G);R(5,3,3,8,H);R(14,3,3,8,Dk);R(1,3,4,1,OL);R(1,3,1,6,OL);R(1,8,4,1,OL);R(2,4,1,4,Dk);R(17,3,4,1,OL);R(20,3,1,6,OL);R(17,8,4,1,OL);R(19,4,1,4,Dk);R(6,11,10,2,OL);R(7,11,8,1,Dk);R(9,13,4,3,OL);R(10,13,2,3,Dk);R(5,16,12,5,OL);R(6,17,10,3,'#c9423b');R(9,18,4,1,G);R(10,5,2,4,'#fff7c0');R(9,6,4,2,'#fff7c0')}
@@ -2900,6 +2902,7 @@ const APPS=window.__APPS=[
  {id:'ach',n:'업적',ic:'trophy',bg:'',run:()=>{try{pxAch.open()}catch(e){}}},
  {id:'fish',n:'낚시',ic:'rod',bg:'',run:()=>{try{pxFish.open()}catch(e){}}},
  {id:'rel',n:'친구',ic:'chat',bg:'',run:()=>{try{pxRel.open()}catch(e){}}},
+ {id:'tchat',n:'팀 채팅',ic:'tchat',bg:'',run:()=>{try{pxChat.open()}catch(e){}}},
  {id:'farm',n:'텃밭',ic:'sprout',bg:'',run:()=>{try{pxFarm.open()}catch(e){}}},
 ];
 window.__bi=buildIcons;function buildIcons(){const box=g('dkIcons');box.innerHTML='';let saved={};try{saved=JSON.parse(localStorage.getItem('hh_icon_positions')||'{}')}catch(e){}APPS.forEach((a,i)=>{if(a.hide)return;const d=document.createElement('div');d.className='dkI';d.dataset.id=a.id;const ic=document.createElement('div');ic.className='ic';ic.appendChild(a.ic==='pet'?petIcon():ICB.i[a.ic]?bmp(a.ic):pix(a.ic));if(a.bg){const s=document.createElement('i');s.className='bg';s.style.fontStyle='normal';s.textContent=a.bg;ic.appendChild(s)}d.appendChild(ic);const sp=document.createElement('span');sp.textContent=a.n;d.appendChild(sp);
@@ -2994,8 +2997,12 @@ battery:['재료','아직 전기가 남은 배터리.',['+ 발전기·장비 재
 plank:['재료','튼튼한 나무판자.',['+ 제작·시설 개선 재료']],
 scrap:['재료','쓸모 있어 보이는 고철 조각.',['+ 제작·시설 개선 재료']],
 cloth:['재료','깨끗한 천 조각.',['+ 가구·침구 제작 재료']],
-helmet:['방어구 · 머리','찌그러졌지만 쓸 만한 헬멧.',['+ 받는 피해 감소']],
-vest:['방어구 · 몸','묵직한 방탄조끼.',['+ 받는 피해 크게 감소','- 무거워요']],
+rbandage:['의료 · 임시','천을 찢어 만든 허름한 붕대.',['+ 상처 1곳 처치','- 금방 풀려요']],
+rantisep:['의료 · 임시','물과 소금으로 만든 허술한 소독액.',['+ 오염·감염도 조금 감소']],
+rhood:['방어구 · 머리','천을 기워 만든 허술한 두건.',['+ 받는 피해 -4%']],
+rvest:['방어구 · 몸','누더기를 기운 허술한 옷.',['+ 받는 피해 -8%']],
+helmet:['방어구 · 머리','찌그러졌지만 쓸 만한 헬멧.',['+ 받는 피해 -12%']],
+vest:['방어구 · 몸','묵직한 방탄조끼.',['+ 받는 피해 -25%','- 무거워요']],
 fish:['식량 · 생선','저수지에서 낚은 붕어. 굽거나 수프로.',['+ 날로 먹으면 허기 +12','+ 생선구이·생선 수프 재료']],
 bigfish:['식량 · 생선','팔뚝만 한 메기. 이걸로 며칠은 버텨요.',['+ 날로 먹으면 허기 +30','- 무거워요']],
 mutfish:['식량 · 생선','눈이 세 개… 먹어도 되는 걸까?',['+ 허기 +16','- 찝찝할 수 있어요']],
@@ -4680,13 +4687,20 @@ booster:['면역 강화 주사','💉',1,2,'#d8a0e8',.2,'#cfd6dc 3,0,2,2|#e8f0f4
 quack:['야매 해독탕','🍵',1,1,'#7a9a50',.3,'#8a6a3a 3,0,2,1|#6a8a4a 2,1,4,1|#7a9a50 2,2,4,5|#a8c870 3,3,2,3|#4a5a30 2,7,4,1']};
 for(const k in M){const v=M[k];D[k]=[v[0],v[1],v[2],v[3],v[4],v[5]];SP[k]=v[6];try{delete SC[k]}catch(e){}}
 REGIONS.hospital.pool.push('serum','serum');REGIONS.lab.pool.push('serum','booster');REGIONS.military.pool.push('serum');
-const MR={quack:{herb:2,water:1,salt:1}};
+D.rbandage=['허름한 붕대','🩹',1,1,'#b9a98a',.1];SP.rbandage='#b9a98a 1,3,6,2|#9a8a6c 2,3,1,2|#9a8a6c 5,3,1,2|#d8caa8 3,3,2,2';
+D.rantisep=['허술한 소독액','🧴',1,1,'#9ac0b0',.2];SP.rantisep='#6a5a4a 3,0,2,1|#9ac0b0 2,1,4,6|#c8e4d8 3,2,2,3|#6a8a7a 2,7,4,1';
+D.rhood=['허술한 두건','🧢',2,1,'#a89878',.4];SP.rhood='#a89878 2,2,12,4|#8a7a5c 2,6,12,1|#c0b090 4,3,3,1|#8a7a5c 7,0,2,2';
+D.rvest=['허술한 누더기 옷','🧥',2,2,'#9a8a6c',1];SP.rvest='#9a8a6c 3,2,10,12|#7a6a4c 3,2,3,2|#7a6a4c 10,2,3,2|#b8a888 6,5,4,1|#6a5a40 7,8,2,5|#b8a888 4,10,2,2';
+TY.rhood='head';TY.rvest='body';
+['rbandage','rantisep','rhood','rvest'].forEach(k=>{try{delete SC[k]}catch(e){}});
+const MR={quack:{herb:2,water:1,salt:1},rbandage:{cloth:2},rantisep:{water:1,salt:1},rhood:{cloth:3},rvest:{cloth:6,scrap:1}};
+const MI={quack:'감염도 -25 · 대신 체력 -6, 피로 +8',rbandage:'상처 1곳 처치 · 금방 풀려요(진짜 붕대의 절반) · 상처 없으면 체력 +6',rantisep:'오염 최대 -20 · 감염도 -4 (소독약보다 약해요)',rhood:'머리 · 받는 피해 -4%',rvest:'몸 · 받는 피해 -8%'};
 function craftMed(k){if(mode!=='base')return;const c=MR[k];for(const m in c)if(stashCount(m)<c[m]){bmsg('재료가 부족해요');return}
  for(const m in c)for(let i=0;i<c[m];i++){const it=items.find(x=>x.grid==='box'&&x.key===m);items.splice(items.indexOf(it),1)}
  const it=add(k,'box');if(!it){for(const m in c)for(let i=0;i<c[m];i++)add(m,'box');bmsg('창고에 공간이 없어요');return}
  bsync();bmsg(D[k][0]+' 제작 완료! 창고에 보관했어요');renderBunker()}
 function medCraft(){const box=$('bkCraft');if(!box||mode!=='base')return;const d=document.createElement('div');d.id='bkMed';d.style.cssText='margin-top:10px;padding:8px;border:2px dashed #5a3a2a;font-size:12px';
- d.innerHTML='<b>💊 약품 제작</b> <small>임시방편 약이에요</small>'+Object.keys(MR).map(k=>{const c=MR[k],ok=Object.keys(c).every(m=>stashCount(m)>=c[m]);return`<div style="margin-top:6px"><button data-med="${k}" ${ok?'':'style="opacity:.55"'}>${D[k][1]} ${D[k][0]} 만들기</button><br><small>재료: ${Object.keys(c).map(m=>D[m][0]+' '+stashCount(m)+'/'+c[m]).join(' · ')}<br>감염도 -25 · 대신 체력 -6, 피로 +8</small></div>`}).join('');
+ d.innerHTML='<b>💊 약품·의류 제작</b> <small>허술한 임시방편이에요</small>'+Object.keys(MR).map(k=>{const c=MR[k],ok=Object.keys(c).every(m=>stashCount(m)>=c[m]);return`<div style="margin-top:6px"><button data-med="${k}" ${ok?'':'style="opacity:.55"'}>${D[k][1]} ${D[k][0]} 만들기</button><br><small>재료: ${Object.keys(c).map(m=>D[m][0]+' '+stashCount(m)+'/'+c[m]).join(' · ')}<br>${MI[k]}</small></div>`}).join('');
  d.onclick=e=>{const b=e.target.closest('[data-med]');if(b)craftMed(b.dataset.med)};box.appendChild(d)}
 const _rbM=renderBunker;renderBunker=function(){const r=_rbM.apply(this,arguments);try{medCraft()}catch(e){console.error(e)}return r}}
 
@@ -4727,6 +4741,9 @@ const bf=(id,mul)=>{const d=window.BFX&&BFX[id];if(!d)return null;return(d.good?
 window.previewFx=function(key,it){const o=[];try{
  const u=USE[key];if(u){const d=u[1];o.push((u[0]==='infection'||u[0]==='fatigue'?d<0:d>0?true:false)?'+ '+LB[u[0]]+' '+(d>0?'+':'−')+Math.abs(d):'- '+LB[u[0]]+' '+(d>0?'+':'−')+Math.abs(d))}
  if(key==='bandage'){o.push('+ 상처 1곳 붕대 처치 (출혈 멎음)')}
+ if(key==='rbandage'){o.push('+ 상처 1곳 처치 (금방 풀려요)');o.push('· 상처가 없으면 체력 +6')}
+ if(key==='rantisep'){o.push('+ 상처 오염 최대 −20');o.push('+ 감염도 −4 (조금)')}
+ if(key==='helmet'||key==='vest'||key==='rhood'||key==='rvest'){o.push('+ 받는 피해 −'+Math.round(ARM[key]*100)+'%')}
  if(key==='medkit'){o.push('+ 모든 상처 붕대 처치 · 오염 −30')}
  if(key==='antiseptic'){o.push('+ 가장 더러운 상처 오염 최대 −50 (상처 감염이 내려가요)');o.push('+ 감염도 −10 (조금)')}
  if(key==='splint'){o.push('+ 골절 1곳 고정')}
@@ -5069,7 +5086,7 @@ for(const r in W){if(REGIONS[r]&&REGIONS[r].pool)W[r].forEach(k=>{if(D[k])REGION
 <script type="module" id="fbJs">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence,browserSessionPersistence}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,onSnapshot,runTransaction,writeBatch,query,where}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,onSnapshot,runTransaction,writeBatch,query,where,orderBy,limit}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBUVH1M9y6vB8JYqqPPq50NZ4Rn9dNDXdE",authDomain:"happy-holiday-7f384.firebaseapp.com",projectId:"happy-holiday-7f384",storageBucket:"happy-holiday-7f384.firebasestorage.app",messagingSenderId:"617634919606",appId:"1:617634919606:web:719c45763b4df2c1bfe217"};
 /* ---------- 입장 화면 ---------- */
 const gate=document.createElement('div');gate.id='fbGate';
@@ -5138,6 +5155,7 @@ const dbApi={
  doc:p=>({get:async()=>snapD(await getDoc(doc(fs,p))),set:v=>setDoc(doc(fs,p),v).catch(e=>{qNote(e);throw e}),delete:()=>deleteDoc(doc(fs,p)),
   onSnapshot:(cb,er)=>onSnapshot(doc(fs,p),s=>cb(snapD(s)),e=>{qNote(e);er&&er(e)}),
   acquire:async()=>({acquired:true})}),
+ colLast:(p,n)=>({onSnapshot:(cb,er)=>onSnapshot(query(collection(fs,p),orderBy('t','desc'),limit(n)),q=>cb({docs:q.docs.map(d=>({id:d.id,data:()=>d.data()}))}),e=>{qNote(e);er&&er(e)})}),
  colW:(p,f,v)=>({onSnapshot:(cb,er)=>onSnapshot(query(collection(fs,p),where(f,'==',v)),q=>cb({docs:q.docs.map(d=>({id:d.id,data:()=>d.data()}))}),e=>{qNote(e);er&&er(e)})}),
  collection:p=>({onSnapshot:(cb,er)=>onSnapshot(collection(fs,p),q=>cb({docs:q.docs.map(d=>({id:d.id,data:()=>d.data()}))}),e=>{qNote(e);er&&er(e)})}),
  takeUpTo:(p,n,k)=>runTransaction(fs,async tx=>{const r=doc(fs,p),s=await tx.get(r),cur=s.exists()?(s.data().n||0):0,m=Math.min(n,cur);if(m>0)tx.set(r,{k,n:cur-m,t:Date.now()});return m}),
@@ -5587,10 +5605,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0015</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0018</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0015";
+(function(){const $=id=>document.getElementById(id),VER="v18-0018";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
@@ -5607,5 +5625,29 @@ $('fbOpen').onclick=()=>{$('fbSt').textContent='';$('fbM').classList.add('on')};
 $('fbGo').onclick=async()=>{const tx=$('fbTx').value.trim().slice(0,500),st=$('fbSt');if(!tx){st.textContent='내용을 적어주세요';return}
  const X=window.__TMX;if(!X||!X.db||!X.uid()){st.textContent='로그인 후에 보낼 수 있어요';return}
  try{st.textContent='보내는 중…';await X.db().doc('feedback/f'+Date.now()+Math.random().toString(36).slice(2,6)).set({u:X.uid(),tx,v:VER,t:Date.now(),ua:(navigator.userAgent||'').slice(0,120),mode:(typeof mode!=='undefined'?mode:'')});$('fbTx').value='';st.textContent='보냈어요. 고마워요!';setTimeout(()=>$('fbM').classList.remove('on'),900)}catch(e){st.textContent='전송 실패 (규칙 업데이트 필요할 수 있어요)'}};})();
+</script>
+
+<script>
+window.pxChat=(function(){
+ const X=()=>window.__TMX;let un=null,msgs=[],lastSend=0,seq=0;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+ const nick=()=>{try{return(localStorage.getItem('hh_nick')||'생존자').slice(0,12)}catch(e){return'생존자'}};
+ const win=()=>document.querySelector('.dkW[data-id="tchat"]');
+ function listHtml(){const x=X(),me=x&&x.uid();if(!msgs.length)return'<div style="opacity:.6;text-align:center;margin-top:30px">아직 대화가 없어요. 첫 인사를 남겨 보세요!</div>';
+  return msgs.map(m=>{const mine=m.u===me,nm=mine?'나':esc(m.n||(x&&x.name(m.u))||'친구');return`<div style="display:flex;flex-direction:column;align-items:${mine?'flex-end':'flex-start'};margin:4px 0"><small style="opacity:.7">${nm} · ${hm(m.t||0)}</small><div style="max-width:78%;padding:5px 8px;border:2px solid ${mine?'#c9423b':'#5a3a2a'};background:${mine?'#fde4e0':'#fff8ea'};word-break:break-all;white-space:pre-wrap">${esc(m.tx||'')}</div></div>`}).join('')}
+ function body(){const x=X();if(!x||!x.on())return'<div class="ev" style="padding:10px">👥 팀에 들어가야 채팅할 수 있어요.<br><small>팀 벙커에서 팀 코드로 합류하면, 같은 팀 친구들과 이야기할 수 있어요.</small></div>';
+  return'<div id="tcList" style="height:290px;overflow:auto;padding:6px;border:2px solid #5a3a2a;background:#fffdf5;font-size:13px"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="tcIn" maxlength="100" placeholder="메시지 (100자까지)" style="flex:1;padding:6px;border:2px solid #5a3a2a;font:inherit;background:#fff"><button id="tcGo" style="padding:6px 12px;background:#c9423b;color:#fff;border:0;font:inherit;cursor:pointer">보내기</button></div><small style="opacity:.7;display:block;margin-top:4px">이 창을 열어 둘 때만 새 글이 실시간으로 보여요. 최근 40개까지 보여요.</small>'}
+ function paint(){const w=win();if(!w)return;const L=w.querySelector('#tcList');if(!L)return;const near=L.scrollHeight-L.scrollTop-L.clientHeight<60;L.innerHTML=listHtml();if(near||!L.dataset.s){L.scrollTop=L.scrollHeight;L.dataset.s=1}}
+ function stop(){if(un){try{un()}catch(e){}un=null}}
+ function send(){const x=X(),w=win();if(!x||!x.on()||!w)return;const inp=w.querySelector('#tcIn');const tx=(inp.value||'').trim().slice(0,100);if(!tx)return;
+  if(Date.now()-lastSend<1200){try{toast('너무 빨리 보내고 있어요')}catch(e){}return}lastSend=Date.now();
+  const id='c'+Date.now()+Math.random().toString(36).slice(2,6);inp.value='';
+  x.db().doc(x.code()?('teams/'+x.code()+'/chat/'+id):'').set({u:x.uid(),n:nick(),tx,t:Date.now()}).catch(e=>{try{toast('메시지를 보내지 못했어요')}catch(_){}})}
+ function open(){if(!window.HHOS)return;stop();msgs=[];const w=HHOS.winOpen('tchat','💬 팀 채팅',body(),{w:340,h:430,onClose:stop});w.onClose=stop;const x=X();
+  if(x&&x.on()){const L=w.querySelector('#tcList');if(L)delete L.dataset.s;paint();
+   un=x.db().colLast('teams/'+x.code()+'/chat',40).onSnapshot(q=>{msgs=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.t||0)-(b.t||0));paint()},()=>{});
+   w.querySelector('#tcGo').onclick=send;w.querySelector('#tcIn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}}}
+ return{open,send,stop}})();
 </script>
 </body></html>
