@@ -5587,10 +5587,22 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0014</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0015</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0014";
+(function(){const $=id=>document.getElementById(id),VER="v18-0015";
+ /* new-version notice */
+ if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
+  const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
+   let raid=false;try{raid=mode==='raid'}catch(e){}
+   b.innerHTML='<span>🔄 <b>새 버전이 나왔어요!</b> '+(raid?'수색 중이라면 귀환한 뒤 ':'')+'새로고침해 주세요.</span><button id="nvGo" style="background:#c9423b;color:#fff;border:0;padding:4px 10px;font:inherit;cursor:pointer">새로고침</button><button id="nvLater" style="background:#fff;border:2px solid #c9423b;color:#c9423b;padding:2px 8px;font:inherit;cursor:pointer">나중에</button>';b.style.display='flex';
+   document.getElementById('nvGo').onclick=()=>location.reload();document.getElementById('nvLater').onclick=()=>{b.style.display='none'}};
+  async function chk(first){lastC=Date.now();try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store',method:(first||!hdr)?'GET':'HEAD'});if(!r.ok)return;const sig=(r.headers.get('etag')||'')+'|'+(r.headers.get('last-modified')||'');
+    if(first||!hdr){const t=await r.text(),m=t.match(/VER="(v\d+-\d+)"/);if(first){hdr=sig!=='|';base=sig}if(m&&m[1]!==VER)show(m[1])}
+    else if(sig!==base)show('h'+sig)}catch(e){}}
+  setTimeout(()=>chk(true),8000);setInterval(()=>chk(false),600000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastC>180000)chk(false)})}
+
 $('fbOpen').onclick=()=>{$('fbSt').textContent='';$('fbM').classList.add('on')};$('fbNo').onclick=()=>$('fbM').classList.remove('on');
 $('fbGo').onclick=async()=>{const tx=$('fbTx').value.trim().slice(0,500),st=$('fbSt');if(!tx){st.textContent='내용을 적어주세요';return}
  const X=window.__TMX;if(!X||!X.db||!X.uid()){st.textContent='로그인 후에 보낼 수 있어요';return}
