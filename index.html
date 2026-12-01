@@ -325,6 +325,16 @@ button.on,button.primary{background:#713744;color:#fff0df;border-color:#d19a91}
 .ncard.lock{opacity:.55}
 .stamp{position:absolute;right:8px;top:6px;transform:rotate(-12deg);border:2px solid #c9423b;color:#c9423b;padding:1px 6px;font-size:11px}
 .cook-note-btn{width:100%;margin:2px 0 10px}
+
+.item.cm.cm,.item.cf.cf,.item.cr.cr,.item.cg.cg,.item.cu.cu,.item.ce.ce{border-width:3px;border-style:solid}
+.item.cm.cm{border-color:#E24B4A}.item.cf.cf{border-color:#EF9F27}.item.cr.cr{border-color:#993C1D}.item.cg.cg{border-color:#7a7a72}.item.cu.cu{border-color:#378ADD}.item.ce.ce{border-color:#7F77DD}
+.item.cm::after,.item.cf::after,.item.cr::after,.item.cg::after,.item.cu::after,.item.ce::after{content:"";position:absolute;top:1px;right:1px;width:8px;height:8px;border:1px solid #fff;pointer-events:none}
+.item.cm::after{background:#E24B4A}.item.cf::after{background:#EF9F27}.item.cr::after{background:#993C1D}.item.cg::after{background:#7a7a72}.item.cu::after{background:#378ADD}.item.ce::after{background:#7F77DD}
+#catChips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
+#catChips button.cc{flex:0 0 auto;font-size:11px;padding:2px 6px;border-width:2px;border-style:solid;background:#fff;color:#1b1d16;box-shadow:none;border-radius:0;line-height:1.3;min-height:0}
+#catChips button.cc:active{transform:none;box-shadow:none}
+#catChips button.cc.on{background:#1b1d16;color:#fff}
+.item.dim{opacity:.2;filter:grayscale(.7)}
 </style><style id="stScroll">
 #box,#tbox{overflow-y:scroll!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:auto!important;scrollbar-color:#c9423b #eadfc0!important;max-height:min(600px,calc(100vh - 220px))!important;min-height:160px;-webkit-overflow-scrolling:touch}
 #box::-webkit-scrollbar,#tbox::-webkit-scrollbar{display:block;width:14px}
@@ -373,7 +383,7 @@ button.on,button.primary{background:#713744;color:#fff0df;border-color:#d19a91}
 <div class="head"><span id="bagLabel">기본 가방</span><span id="wt"></span></div>
 <div class="grid" id="bag"></div>
 <div id="storRow"><div class="stCol"><div class="head"><span id="boxl">창고 (10×10)</span><span></span></div>
-<div class="grid" id="box"></div></div>
+<div id="catChips"></div><div class="grid" id="box"></div></div>
 <div class="stCol" id="tboxCol"><div class="head" id="tboxHead" style="display:none"><span id="tboxl">🤝 팀 공용 창고</span><span></span></div>
 <div class="grid" id="tbox" style="display:none"></div>
 <div class="btns" id="tboxBtns" style="display:none"><button id="bToTeam">⬇ 팀 창고로</button><button id="bFromTeam">⬆ 내 창고로</button><button id="bSortTeam">팀 창고 정리</button></div></div></div>
@@ -700,7 +710,18 @@ function repackGrid(k){const list=items.filter(i=>i.grid===k).sort((a,b)=>b.w*b.
 function add(key,k){const d=D[key];if(!d)return null;if(k==='bag')updateBagSize();const it={id:uid++,name:d[0],ic:d[1],w:d[2],h:d[3],c:d[4],kg:d[5],grid:'tmp',x:0,y:0,r:false,key,t:TY[key]};let s=spot(it,k);if(!s&&(k==='bag'||k==='box')){if(repackGrid(k))s=spot(it,k)}if(s){Object.assign(it,s,{grid:k});items.push(it);return it}return null}
 function paint(el,it){const[w,h]=dm(it);el.style.width=w*CELL+'px';el.style.height=h*CELL+'px';
 el.innerHTML='';el.appendChild(sprite(it))}
-function mk(it){const el=document.createElement('div');el.className='item'+(it.id===sel?' sel':'');el.dataset.id=it.id;el.style.background=PAL?'var(--item)':it.c;
+const CATM=new Set(['medkit','bandage','antibiotic','antiseptic','splint','serum','booster','quack','rbandage','rantisep']),CATR=new Set(['plank','scrap','cloth','charcoal','shard','wool','rope','battery']),CATG=new Set(['rifle','pistol','ammo','axe']);
+const CATF=new Set(['can','water','potato','rice','meat','veg','onion','egg','fish','bigfish','mutfish','milk','tomato','corn','pumpkin','cabbage','herb','strawberry','pea','chili','scallion','glowberry','mystery','salt','warmcan']);
+const CATC={};
+function catOf(k){if(k in CATC)return CATC[k];let c='e';try{if(CATM.has(k))c='m';else if(k in FURN)c='u';else if(k in TY||k in MELEE||k in ARM||CATG.has(k))c='g';else if(CATF.has(k)||/_[sfx]$/.test(k)||(D[k+'_s']))c='f';else if(CATR.has(k)||/^seed_/.test(k))c='r'}catch(e){}return CATC[k]=c}
+let catFilter='';
+const CATN=[['m','의료','#E24B4A'],['f','식량','#EF9F27'],['r','재료','#993C1D'],['g','무기·방어구','#7a7a72'],['u','가구','#378ADD'],['e','기타','#7F77DD']];
+function chipsUpd(){const el=document.getElementById('catChips');if(!el)return;const cnt={};items.forEach(i=>{if(i.grid==='box'){const c=catOf(i.key);cnt[c]=(cnt[c]||0)+1}});
+ const all=items.filter(i=>i.grid==='box').length;
+ el.innerHTML='';const mkb=(k,t,col)=>{const b=document.createElement('button');b.textContent=t;b.className='cc';b.style.setProperty('border-color',col,'important');if(catFilter===k)b.classList.add('on');b.onclick=()=>{catFilter=(catFilter===k?'':k);render()};el.appendChild(b)};
+ mkb('','전체 '+all,'#1b1d16');CATN.forEach(([k,n,c])=>mkb(k,n+' '+(cnt[k]||0),c))}
+const __r0=render;render=function(){__r0.apply(this,arguments);try{chipsUpd()}catch(e){}};
+function mk(it){const el=document.createElement('div');el.className='item c'+catOf(it.key)+(it.id===sel?' sel':'')+(catFilter&&it.grid==='box'&&catOf(it.key)!==catFilter?' dim':'');el.dataset.id=it.id;el.style.background=PAL?'var(--item)':it.c;
 el.style.left=it.x*CELL+'px';el.style.top=it.y*CELL+'px';paint(el,it);return el}
 function render(){for(const k in G){const g=G[k];g.el.innerHTML='';items.filter(i=>i.grid===k).forEach(i=>g.el.appendChild(mk(i)))}if($('boxl')&&mode==='base')$('boxl').textContent='창고 ('+G.box.cols+'×'+G.box.rows+')';
 const storageLocked=mode==='raid';$('box').style.display=storageLocked?'none':'';$('boxl').parentElement.style.display=storageLocked?'none':'';
@@ -791,7 +812,7 @@ if(S.food<=0||S.water<=0)S.hp=Math.max(0,S.hp-2);else if(S.food>50&&S.water>50&&
 if(S.infection>=50)S.hp=Math.max(0,S.hp-(S.infection>=80?1.2:.35));if(S.infection>=100)S.hp=0;
 syncWounds();hud();saveStatus();if(S.hp<=0)return die();
 if(S.infection>=80)msg('감염이 심각해요! 항생제를 사용하거나 귀환해야 해요');else if(S.infection>=50)msg('감염 증상이 나타나고 있어요. 항생제가 필요해요');else if(S.food<=0||S.water<=0)msg('체력이 줄고 있어요! 먹거나 마셔야 해요');else if(S.water<=25)msg('갈증이 심해요. 물을 찾으세요');else if(S.food<=25)msg('허기가 심해요. 식량을 찾으세요');else if(S.fatigue>=80)msg('극심한 피로! 이동과 공격 효율이 떨어져요')}
-function useIt(){const it=get(sel);if(!it)return toast('먼저 아이템을 선택하세요');if(it.grid!=='bag')return toast('가방에 넣어야 쓸 수 있어요');let result='';if(it.key==='bandage'||it.key==='rbandage'){const rb=it.key==='rbandage',r=treatWounds('one',rb?40:90);if(r){result=r}else{const n=Math.min(rb?6:15,100-S.hp);S.hp+=n;result='체력 +'+n}}else if(it.key==='medkit'){const n=Math.min(45,100-S.hp);S.hp+=n;const r=treatWounds('all');result='체력 +'+n+(r?' · '+r:'')}else if(it.key==='antiseptic'||it.key==='rantisep'){const ra=it.key==='rantisep',r=disinfect(ra?20:50);if(!r)return toast('소독할 상처가 없어요');const i0=S.infection;S.infection=Math.max(0,S.infection-(ra?4:10));result=r+(i0>S.infection?' · 감염도 -'+Math.round(i0-S.infection):'')}else if(it.key==='splint'){const r=splintWound();if(!r)return toast('치료할 골절이 없어요');result=r}else{const u=USE[it.key];if(!u)return toast('사용할 수 없는 아이템이에요');const neg=u[1]<0;if(neg?S[u[0]]<=0:S[u[0]]>=100)return toast(neg?'감염되지 않았어요':'이미 최대 수치예요');const before=S[u[0]];S[u[0]]=Math.max(0,Math.min(100,S[u[0]]+u[1]));result=LAB[u[0]]+' '+(neg?'-':'+')+Math.round(Math.abs(S[u[0]]-before));if(USEX[it.key])result+=USEX[it.key]()}items=items.filter(i=>i!==it);sel=null;hud();saveStatus();render();toast(it.name+' 사용: '+result)}
+function useIt(){const it=get(sel);if(!it)return toast('먼저 아이템을 선택하세요');if(it.grid!=='bag'&&!(mode==='base'&&it.grid==='box'))return toast('가방에 넣어야 쓸 수 있어요');let result='';if(it.key==='bandage'||it.key==='rbandage'){const rb=it.key==='rbandage',r=treatWounds('one',rb?40:90);if(r){result=r}else{const n=Math.min(rb?6:15,100-S.hp);S.hp+=n;result='체력 +'+n}}else if(it.key==='medkit'){const n=Math.min(45,100-S.hp);S.hp+=n;const r=treatWounds('all');result='체력 +'+n+(r?' · '+r:'')}else if(it.key==='antiseptic'||it.key==='rantisep'){const ra=it.key==='rantisep',r=disinfect(ra?20:50);if(!r)return toast('소독할 상처가 없어요');const i0=S.infection;S.infection=Math.max(0,S.infection-(ra?4:10));result=r+(i0>S.infection?' · 감염도 -'+Math.round(i0-S.infection):'')}else if(it.key==='splint'){const r=splintWound();if(!r)return toast('치료할 골절이 없어요');result=r}else{const u=USE[it.key];if(!u)return toast('사용할 수 없는 아이템이에요');const neg=u[1]<0;if(neg?S[u[0]]<=0:S[u[0]]>=100)return toast(neg?'감염되지 않았어요':'이미 최대 수치예요');const before=S[u[0]];S[u[0]]=Math.max(0,Math.min(100,S[u[0]]+u[1]));result=LAB[u[0]]+' '+(neg?'-':'+')+Math.round(Math.abs(S[u[0]]-before));if(USEX[it.key])result+=USEX[it.key]()}items=items.filter(i=>i!==it);sel=null;hud();saveStatus();try{if(mode==='base')bsync()}catch(e){}render();toast(it.name+' 사용: '+result)}
 const EXIT=(()=>{for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='X')return[x,y]})();
 function cmp(){const dx=EXIT[0]-PX,dy=EXIT[1]-PY,d=Math.abs(dx)+Math.abs(dy),ax=Math.abs(dx),ay=Math.abs(dy),ar=ax>ay*1.5?(dx>0?'▶':'◀'):ay>ax*1.5?(dy>0?'▼':'▲'):(dx>0?(dy>0?'↘':'↗'):(dy>0?'↙':'↖'));$('cmp').textContent=d?'탈출 지점 '+ar+' '+d+'칸':'탈출 지점 도착!'}
 function win(){SAVE.rest=1;sv();V='end';clearInterval(hold);const l=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')),kg=l.reduce((a,i)=>a+i.kg,0);$('dmsg').textContent='탈출 성공! 챙긴 아이템 '+l.length+'개 · '+kg.toFixed(1)+'kg';$('dead').style.display='flex'}
@@ -1138,19 +1159,21 @@ REGIONS.housing.pool.push('potato','potato','veg','rice','salt','rnote');REGIONS
 SAVE.cook=SAVE.cook||{};const CK=SAVE.cook;CK.known=CK.known||RCP.filter(r=>r.start).map(r=>r.id);CK.best=CK.best||{};CK.great=CK.great||{};CK.made=CK.made||{};CK.burnt=CK.burnt||{};CK.memo=CK.memo||{};
 const avg=a=>Math.round(a.reduce((s,v)=>s+v,0)/a.length),pick=a=>a[Math.floor(Math.random()*a.length)];
 // --- buffs ---
-window.BFX=BF;window.DISHX=dishInfo;function buffs(){if(!Array.isArray(S.buffs))S.buffs=[];return S.buffs}
+window.BFX=BF;window.DISHX=dishInfo;function buffs(){if(!Array.isArray(S.buffs))S.buffs=[];const n=Date.now();for(const b of S.buffs.slice()){if(!b.until)b.until=n+Math.max(0,b.left||0)*1000;b.left=(b.until-n)/1000;if(b.left<=0)S.buffs.splice(S.buffs.indexOf(b),1)}return S.buffs}
 function hasB(id){return buffs().some(b=>b.id===id)}
 window.fmtBT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-let _bt=Date.now();setInterval(()=>{const n=Date.now(),dt=Math.min(120,Math.max(0,(n-_bt)/1000));_bt=n;try{const B=buffs();if(!B.length||!dt)return;for(const b of B.slice())if((b.left-=dt)<=0)B.splice(B.indexOf(b),1);renderBuffs()}catch(e){}},1000);
-function giveB(id,mul){const d=BF[id];if(!d)return;const t=Math.round(d.t*(mul||1)),b=buffs().find(x=>x.id===id);if(b)b.left=Math.max(b.left,t);else buffs().push({id,left:t})}
+let _bt=Date.now();setInterval(()=>{const n=Date.now(),e=Math.min(5,Math.max(0,(n-_bt)/1000));_bt=n;try{const B=buffs(),h=id=>B.some(b=>b.id===id);
+ if(B.length&&e&&S.hp>0){
+  if(h('warm'))S.fatigue=Math.max(0,S.fatigue-.03*e);if(h('energy'))S.fatigue=Math.max(0,S.fatigue-.015*e);if(h('queasy'))S.fatigue=Math.min(100,S.fatigue+.03*e);
+  if(h('heal')){S.hp=Math.min(100,S.hp+.2*e);for(const w of wnds())w.heal+=.06*e}
+  if(h('sick')){S.water=Math.max(0,S.water-.04*e);S.hp=Math.max(1,S.hp-.02*e)}
+  if(h('poison')){S.hp=Math.max(1,S.hp-.08*e);S.food=Math.max(0,S.food-.04*e);S.infection=Math.min(100,S.infection+.04*e)}
+  try{hud()}catch(_){}}
+ renderBuffs()}catch(e){}},1000);
+function giveB(id,mul){const d=BF[id];if(!d)return;const t=Math.round(d.t*(mul||1)),u=Date.now()+t*1000,b=buffs().find(x=>x.id===id);if(b){b.until=Math.max(b.until,u);b.left=(b.until-Date.now())/1000}else buffs().push({id,left:t,until:u})}
 function renderBuffs(){const el=$('buffBar');if(!el)return;const B=buffs();if(!B.length){el.style.display='none';el.innerHTML='';return}el.style.display='flex';el.innerHTML=B.map(b=>{const d=BF[b.id];return '<span class="bf '+(d.good?'good':'bad')+'" data-b="'+b.id+'" data-n="'+d.n+'" data-ic="'+d.ic+'" data-d="'+d.d+'" data-g="'+(d.good?1:0)+'" data-t="'+Math.max(d.t,b.left)+'" data-l="'+b.left+'">'+d.ic+' '+d.n+' <small>'+fmtBT(b.left)+'</small></span>'}).join('')}
 const _tick=tick;tick=function(){const B=buffs();
  if(hasB('hearty')){S.food=Math.min(100,S.food+.03);S.water=Math.min(100,S.water+.04)}
- if(hasB('warm'))S.fatigue=Math.max(0,S.fatigue-.09);if(hasB('energy'))S.fatigue=Math.max(0,S.fatigue-.04);
- if(hasB('heal')){S.hp=Math.min(100,S.hp+.6);for(const w of wnds())w.heal+=.35}
- if(hasB('queasy'))S.fatigue=Math.min(100,S.fatigue+.07);
- if(hasB('sick')){S.water=Math.max(0,S.water-.1);S.hp=Math.max(0,S.hp-.05)}
- if(hasB('poison')){S.hp=Math.max(0,S.hp-.12);S.food=Math.max(0,S.food-.08);S.infection=Math.min(100,S.infection+.1)}
   _tick()};
 const _ms=moveSpeed;moveSpeed=function(){let v=_ms();if(hasB('energy'))v*=1.12;if(hasB('bloat'))v*=.85;return Math.max(.3,v)};
 const _wp=weaponProfile;weaponProfile=function(){const p=_wp();if(hasB('strong')){p.damage+=4;p.hit=Math.min(.97,p.hit+.05)}return p};
@@ -1620,7 +1643,7 @@ kdiv.innerHTML=`<div class='cook-box kbox'><div class='cook-head'><b>🍳 벙커
 <div class='ktabs'><button data-kst='board'>도마</button><button data-kst='pan'>팬</button><button data-kst='grill'>그릴</button><button data-kst='pot'>냄비</button></div>
 <canvas id='kcv' width='320' height='180'></canvas><div class='kstat'><b id='kName'></b><span id='kGauge'></span></div>
 <div class='krow'><button data-kmv='board'>도마로</button><button data-kmv='pan'>팬으로</button><button data-kmv='grill'>그릴로</button><button data-kmv='pot'>냄비에 넣기</button></div>
-<div class='krow'><button id='kWater'>💧 물 붓기</button><button id='kToPlate'>접시에 담기</button><button id='kTrash'>버리기</button></div>
+<div class='krow'><button id='kWater'>💧 물 붓기</button><button id='kToPlate'>접시에 담기</button><button id='kBack'>↩ 거두기</button><button id='kTrash'>버리기</button></div><div class='klbl' style='margin:2px 0 0;opacity:.75;font-size:11px'>↩ 거두기는 썰거나 깨거나 익히기 전의 생재료만 재료함으로 되돌릴 수 있어요. 손질·조리한 재료는 버리기만 가능해요.</div>
 <div class='kmsg' id='kMsg'></div><div class='klbl'>접시 (최대 4개)</div><div class='kplate' id='kPlate'></div>
 <div class='krow'><button id='kSalt'>🧂 간하기</button><button id='kServe' class='on'>🍽️ 완성!</button><button id='kClear'>접시 비우기</button></div>
 <details class='kbook'><summary>알고 있는 레시피 힌트</summary><ul id='kBook'></ul></details>
@@ -1713,6 +1736,9 @@ $('kWater').onclick=()=>{if(pot.water)return ksay('이미 물이 있어요.');if
 $('kToPlate').onclick=()=>{if(kplate.length>=4)return ksay('접시가 꽉 찼어요.');
  if(kst==='pot'){if(!pot.list.length)return ksay('냄비에 재료가 없어요.');if(!pot.water)return ksay('물 없이는 수프가 안 돼요. 물을 부어 끓여 주세요.');const s={t:'soup',list:pot.list,boil:pot.boil,stick:pot.stick,burnt:pot.burnt};kplate.push(s);pot={list:[],water:false,boil:0,stick:0,last:0,burnt:false};ksay(knm(s)+'를 접시에 담았어요.');return kPlate()}
  if(!kitem)return ksay('담을 재료가 없어요.');kplate.push(kitem);ksay(knm(kitem)+'을(를) 접시에 담았어요.');kitem=ks[kst]=null;kPlate()};
+$('kBack').onclick=()=>{const raw=i=>i&&!i.cracked&&!(i.cuts&&i.cuts.length)&&!i.fry&&!i.ga&&!i.gb&&!i.t.startsWith('soup')&&i.t!=='soup'&&!kburnt(i);
+if(kst==='pot'){const it=pot.list[pot.list.length-1];if(!it)return ksay('거둘 재료가 없어요.');if(!raw(it))return ksay('손질·조리한 재료는 거둘 수 없어요. 버리기를 써 주세요.');if(!add(it.t,'box'))return ksay('창고가 꽉 차서 못 거둬요.');pot.list.pop();bsync();kFridge();return ksay(KO2[it.t]+'을(를) 재료함에 거뒀어요.')}
+if(!kitem)return ksay('거둘 재료가 없어요.');if(!raw(kitem))return ksay('손질·조리한 재료는 거둘 수 없어요. 버리기를 써 주세요.');const it=kitem;if(!add(it.t,'box'))return ksay('창고가 꽉 차서 못 거둬요.');kitem=ks[kst]=null;bsync();kFridge();ksay(KO2[it.t]+'을(를) 재료함에 거뒀어요.')};
 $('kTrash').onclick=()=>{if(kst==='pot'){if(!pot.list.length&&!pot.water)return ksay('냄비가 이미 비어 있어요.');pot={list:[],water:false,boil:0,stick:0,last:0,burnt:false};return ksay('냄비를 비웠어요.')}if(!kitem)return ksay('버릴 재료가 없어요.');kitem=ks[kst]=null;ksay('재료를 버렸어요.')};
 $('kSalt').onclick=()=>{if(!kplate.length)return ksay('먼저 접시에 요리를 담아 주세요.');if(ksalted)return ksay('이미 간을 했어요.');if(!have('salt'))return ksay('소금이 없어요.');take('salt',1);ksalted=true;bsync();kFridge();kPlate();ksay('솔솔~ 간을 맞췄어요. (품질 +8)')};
 $('kClear').onclick=()=>{if(!kplate.length)return;kplate=[];ksalted=false;kPlate();ksay('접시를 비웠어요. (담겨 있던 음식은 버려져요)')};
@@ -4763,7 +4789,7 @@ window.previewFx=function(key,it){const o=[];try{
  if(key==='bandage'){o.push('+ 상처 1곳 붕대 처치 (출혈 멎음)')}
  if(key==='rbandage'){o.push('+ 상처 1곳 처치 (금방 풀려요)');o.push('· 상처가 없으면 체력 +6')}
  if(key==='rantisep'){o.push('+ 상처 오염 최대 −20');o.push('+ 감염도 −4 (조금)')}
- if(key==='helmet'||key==='vest'||key==='rhood'||key==='rvest'){o.push('+ 받는 피해 −'+Math.round(ARM[key]*100)+'%')}
+ if(ARM[key]){o.push('+ 받는 피해 −'+Math.round(ARM[key]*100)+'%')}
  if(key==='medkit'){o.push('+ 모든 상처 붕대 처치 · 오염 −30')}
  if(key==='antiseptic'){o.push('+ 가장 더러운 상처 오염 최대 −50 (상처 감염이 내려가요)');o.push('+ 감염도 −10 (조금)')}
  if(key==='splint'){o.push('+ 골절 1곳 고정')}
@@ -5627,10 +5653,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0031</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0039</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0031";
+(function(){const $=id=>document.getElementById(id),VER="v18-0039";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
@@ -5689,6 +5715,13 @@ const winOpen=(...a)=>__WO.winOpen(...a),winClose=(...a)=>__WO.winClose(...a);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TIERN=['낯선 사이','안면 있는 사이','동료','믿음직한 동료','단짝'];
 const HEAL={bandage:15,rbandage:6,medkit:45};
+const DL=[
+ {assist:['{me}, 거기서 뭐 해. 나 혼자 다 하겠네.','비켜. 방해돼.'],kill:['겨우 그거 잡고 힘을 빼? 이거밖에 전투를 못 해?','{me}, 이게 최선이야?'],loot:['그건 내가 먼저 봤거든.'],hurt:['다치지 마. 짐 되니까.'],flee:['도망칠 거면 말하고 가.']},
+ {assist:['일단 도와줄게. 일단은.','딱 한 번만이야.'],kill:['…나쁘지 않네.','그 정도는 해야지.'],loot:['오, 쓸 만한 게 있네.'],hurt:['조심해. 쓰러지면 곤란해.'],flee:['일단 피하자.']},
+ {assist:['내가 뒤를 볼게!','같이 가자, {me}!'],kill:['좋아, 손발이 맞네!','깔끔했어!'],loot:['이거 챙기자.'],hurt:['잠깐, 이거 감아 둬.'],flee:['괜찮아, 다음엔 잡자.']},
+ {assist:['걱정 마, 내가 막을게.','{me}는 뒤로!'],kill:['역시 {me}!','든든하다니까.'],loot:['{me}한테 어울리겠다.'],hurt:['버텨, 내가 있잖아.'],guard:['내 뒤로 와!'],flee:['괜찮아, 무사하면 됐어.']},
+ {assist:['눈 감고도 맞춰 줄게.','우리 둘이면 돼!'],kill:['우린 최고의 콤비야!','{me}, 방금 멋졌어!'],loot:['이건 {me} 거야.'],hurt:['괜찮아, 나 여기 있어.'],guard:['{me}는 내가 지켜!'],flee:['다음엔 더 잘할 수 있어.']}
+];
 const DURS=[10,25,45];
 const act=()=>(SAVE.auto&&!SAVE.auto.done)?SAVE.auto:null;
 const nm=k=>(D[k]&&D[k][0])||k, em=k=>(D[k]&&D[k][1])||'📦';
@@ -5702,6 +5735,9 @@ function sim(p,ld0,st0,ctx){
  const ev=[],loot=[],used=[];let dead=null,kills=0,fights=0,cells=ctx.free,full=false,shareN=0,lastShare=-9;
  const pt=p.pt,tier=pt?pt.tier:0,pn=pt?pt.name:'';
  const log=(i,ic,tx)=>ev.push({m:Math.round((i+1)*per),ic,tx});
+ let talkN=0;const me=(()=>{try{return (window.__TMX&&__TMX.name&&__TMX.name())||'너'}catch(e){return'너'}})();
+ const say=(i,l)=>{ev.push({m:Math.round((i+1)*per),ic:'💬',tx:pn+': "'+(me==='너'?l.replace(/\{me\}, /g,'').replace(/\{me\}/g,'너'):l.replace(/\{me\}/g,me))+'"'})};
+ const talk=(i,sit,pr)=>{if(!pt||talkN>=4||Math.random()>(pr==null?.7:pr))return;const a=(DL[tier]||DL[0])[sit];if(!a)return;talkN++;say(i,a[Math.floor(Math.random()*a.length)])};
  const take=f=>{const i=ld.findIndex(f);if(i<0)return null;const o=ld[i];ld.splice(i,1);used.push(o.k);return o};
  const gun=ld.find(o=>GUNCAP[o.k]&&(o.g==='main'||o.g==='side'));
  const shoot=()=>{if(gun&&(gun.m||0)>0){gun.m--;return true}const a=ld.findIndex(o=>o.k==='ammo');if(a>=0){ld.splice(a,1);used.push('ammo');return true}return false};
@@ -5712,31 +5748,31 @@ function sim(p,ld0,st0,ctx){
    let hit=ctx.prof.hit-(fat>=60?.1:0),dm=ctx.prof.damage;
    if(ctx.prof.usesAmmo&&!shoot()){hit=.70;dm=7}
    if(Math.random()<hit)eh-=Math.round(dm*(.8+Math.random()*.4));
-   if(pt&&eh>0&&Math.random()<.65){eh-=5+2*tier;if(!assisted){assisted=true;log(i,'🤝',pn+'이(가) 옆에서 거들었어요')}}
+   if(pt&&eh>0&&Math.random()<.65){eh-=5+2*tier;if(!assisted){assisted=true;log(i,'🤝',pn+'이(가) 옆에서 거들었어요');talk(i,'assist')}}
    if(eh<=0)break;
    if(Math.random()<Math.min(.95,E.acc)&&Math.random()>=ctx.evd){
-    if(pt&&tier>=3&&Math.random()<.3){log(i,'🛡️',pn+'이(가) 대신 맞아 줬어요!');continue}
+    if(pt&&tier>=3&&Math.random()<.3){log(i,'🛡️',pn+'이(가) 대신 맞아 줬어요!');talk(i,'guard',.8);continue}
     const d=ctx.arm(E.atk);hp-=d;inf=Math.min(100,inf+Math.max(2,Math.round(d*.55)))}
   }
   if(hp<=0){dead='전투 중 쓰러졌어요';log(i,'💀',E.name+'에게 당했어요');return}
-  if(eh>0){log(i,'🏃',E.name+'을(를) 떨쳐 내고 빠져나왔어요');return}
-  kills++;log(i,'⚔️',E.name+' 처치 (체력 '+Math.max(1,Math.round(hp))+')')};
+  if(eh>0){log(i,'🏃',E.name+'을(를) 떨쳐 내고 빠져나왔어요');talk(i,'flee',.6);return}
+  kills++;log(i,'⚔️',E.name+' 처치 (체력 '+Math.max(1,Math.round(hp))+')');talk(i,'kill',tier===0?.8:.5)};
  for(let i=0;i<n&&!dead;i++){
   food=Math.max(0,food-3.5);water=Math.max(0,water-4.5);fat=Math.min(100,fat+2.5);
   if(food<=0||water<=0)hp-=2;if(inf>=50)hp-=1;
   if(water<35){const o=take(o=>USE[o.k]&&USE[o.k][0]==='water'&&USE[o.k][1]>0);if(o){water=Math.min(100,water+USE[o.k][1]);log(i,'💧',nm(o.k)+' 사용 (갈증 +'+USE[o.k][1]+')')}}
   if(food<35){const o=take(o=>USE[o.k]&&USE[o.k][0]==='food'&&USE[o.k][1]>0);if(o){food=Math.min(100,food+USE[o.k][1]);log(i,'🍽️',nm(o.k)+' 섭취 (허기 +'+USE[o.k][1]+')')}}
   if(hp<45){const o=take(o=>HEAL[o.k]);if(o){hp=Math.min(100,hp+HEAL[o.k]);log(i,'🩹',nm(o.k)+' 사용 (체력 +'+HEAL[o.k]+')')}
-   else if(pt&&tier>=2&&shareN<2&&i-lastShare>=2){shareN++;lastShare=i;hp=Math.min(100,hp+12);log(i,'💊',pn+'이(가) 붕대를 나눠 줬어요 (체력 +12)')}}
+   else if(pt&&tier>=2&&shareN<2&&i-lastShare>=2){shareN++;lastShare=i;hp=Math.min(100,hp+12);log(i,'💊',pn+'이(가) 붕대를 나눠 줬어요 (체력 +12)');talk(i,'hurt',.9)}}
   if(inf>=55){const o=take(o=>USE[o.k]&&USE[o.k][0]==='infection'&&USE[o.k][1]<0);if(o){inf=Math.max(0,inf+USE[o.k][1]);log(i,'💉',nm(o.k)+' 사용 (감염도 '+USE[o.k][1]+')')}}
   if(hp<=0){dead=(food<=0||water<=0)?'굶주림과 탈수로 쓰러졌어요':'부상과 감염으로 쓰러졌어요';log(i,'💀',dead);break}
   if(Math.random()<(R.enemy||.25))fight(i);if(dead)break;
   if(pool.length&&Math.random()<.55+(pt&&tier>=2?.1:0)){const k=pool[Math.floor(Math.random()*pool.length)],c=D[k][2]*D[k][3];
-   if(c>cells){if(!full){full=true;log(i,'🎒','가방이 가득 차서 더는 못 챙겼어요')}}else{loot.push(k);cells-=c;log(i,'📦',nm(k)+' 발견')}}
+   if(c>cells){if(!full){full=true;log(i,'🎒','가방이 가득 차서 더는 못 챙겼어요')}}else{loot.push(k);cells-=c;log(i,'📦',nm(k)+' 발견');talk(i,'loot',.2)}}
  }
  if(!dead&&pt){
-  if(tier<=1&&loot.length&&Math.random()<.07){const j=Math.floor(Math.random()*loot.length),k=loot.splice(j,1)[0];ev.push({m:p.dur,ic:'😈',tx:pn+'이(가) '+nm(k)+'을(를) 슬쩍 가로챘어요…'})}
-  else if(tier>=4&&Math.random()<.3){const k=['medkit','can','water','ammo'].filter(x=>D[x])[Math.floor(Math.random()*4)]||'can';loot.push(k);ev.push({m:p.dur,ic:'🎁',tx:pn+'이(가) 숨겨 둔 '+nm(k)+'을(를) 나눠 줬어요'})}
+  if(tier<=1&&loot.length&&Math.random()<(tier===0?.14:.07)){let j=loot.findIndex(x=>USE[x]&&USE[x][0]==='food');if(j<0)j=Math.floor(Math.random()*loot.length);const k=loot.splice(j,1)[0];say(n-1,tier===0?(me==='너'?'':me+', ')+'이 정도 실력이면 '+nm(k)+'은(는) 수고비로 내가 챙길게.':'이거 하나쯤은 괜찮지? 내가 가져갈게.');ev.push({m:p.dur,ic:'😈',tx:pn+'이(가) '+nm(k)+'을(를) 슬쩍 가로챘어요…'})}
+  else if(tier>=4&&Math.random()<.3){const k=['medkit','can','water','ammo'].filter(x=>D[x])[Math.floor(Math.random()*4)]||'can';loot.push(k);say(n-1,'이거, '+(me==='너'?'너':me)+' 주려고 아껴 뒀어.');ev.push({m:p.dur,ic:'🎁',tx:pn+'이(가) 숨겨 둔 '+nm(k)+'을(를) 나눠 줬어요'})}
  }
  return{dead,ev,loot,used,kills,fights,n,ld,fin:{hp:Math.max(0,Math.round(hp)),food:Math.round(food),water:Math.round(water),fatigue:Math.round(fat),infection:Math.round(inf)}}}
 function ctxNow(){let prof={hit:.7,damage:7,usesAmmo:false};try{prof=weaponProfile()}catch(e){}return{prof,evd:(()=>{try{return evadeChance()}catch(e){return .12}})(),arm:d=>armorDmg(d),free:freeCells()}}
@@ -5795,6 +5831,45 @@ function showRes(L){if(!L)return;const r=L.res,R=REGIONS[L.rg]||{name:L.rg};
  const w=winOpen('autores','⏱️ 자동 수색 결과',html,{w:310,center:1});w.querySelector('.bd').onclick=e=>{if(e.target.dataset.a==='no')winClose('autores')}}
 window.openAuto=openAuto;window.__AUTO={act,sim,estimate,start,finish,showRes,bar};
 clearInterval(tmr);tmr=setInterval(bar,1000);setTimeout(bar,800);
+})();
+</script>
+<script>
+(()=>{
+/* 새 아이템 */
+D.hoodie=['후드티','👕',2,2,'#6a7a9a',.8];SP.hoodie='#6a7a9a 3,2,10,12|#55648a 3,2,3,3|#55648a 10,2,3,3|#8494b4 6,2,4,4|#55648a 6,8,4,3|#3a4560 7,2,2,2';
+D.jacket=['낡은 가죽 재킷','🧥',2,2,'#5a4030',1.6];SP.jacket='#5a4030 3,2,10,12|#3a2a1c 7,2,2,12|#7a5a40 3,2,4,3|#7a5a40 9,2,4,3|#c9a05a 7,5,2,1';
+D.cap=['야구 모자','🧢',2,1,'#c9423b',.2];SP.cap='#c9423b 2,1,9,5|#8a2a24 2,5,12,2|#e8e0c8 6,2,2,2';
+D.bikehelm=['자전거 헬멧','⛑️',2,2,'#4aa0d8',.5];SP.bikehelm='#4aa0d8 2,3,12,8|#2d7ab0 2,3,12,2|#ffffff 4,6,2,3|#ffffff 8,6,2,3|#ffffff 12,6,1,3|#1a3a50 3,11,10,1';
+D.hatchet=['손도끼','🪓',3,1,'#9a8a7a',1.5];SP.hatchet='#7a5632 0,3,14,2|#b08a58 0,3,14,1|#6a727a 14,0,6,7|#cdd2d7 15,1,4,1|#4a525a 14,7,6,1|#8e949c 18,2,2,3';
+D.hoe=['괭이','🌾',3,1,'#8e949c',1.3];SP.hoe='#7a5632 0,3,16,2|#b08a58 0,3,16,1|#8e949c 16,1,5,5|#cdd2d7 17,2,3,1|#5a626a 16,6,5,1';
+TY.hoodie='body';TY.jacket='body';TY.cap='head';TY.bikehelm='head';TY.hoe='main';TY.hatchet='main';
+Object.assign(MELEE,{hoe:{hit:.80,damage:13},hatchet:{hit:.78,damage:17}});
+Object.assign(ARM,{hoodie:.06,jacket:.10,cap:.03,bikehelm:.07});
+['hoodie','jacket','cap','bikehelm','hoe','hatchet'].forEach(k=>{try{delete SC[k]}catch(e){}});
+const ID=window.IDESCX;if(ID){
+ ID.hoodie=['방어구 · 몸','두툼한 후드티. 없는 것보다는 낫죠.',['+ 받는 피해 -6%']];
+ ID.jacket=['방어구 · 몸','낡았지만 질긴 가죽 재킷.',['+ 받는 피해 -10%']];
+ ID.cap=['방어구 · 머리','챙이 달린 야구 모자.',['+ 받는 피해 -3%']];
+ ID.bikehelm=['방어구 · 머리','자전거용 헬멧. 가볍고 쓸 만해요.',['+ 받는 피해 -7%']];
+ ID.hatchet=['무기 · 근접','손에 익는 작은 도끼. 힘이 실려요.',['+ 피해가 높아요','+ 탄약이 필요 없어요']];
+ ID.hoe=['무기 · 근접','밭을 갈던 괭이. 생각보다 묵직해요.',['+ 탄약이 필요 없어요','+ 피해가 적당해요']]}
+/* 수색 목록 재구성: 인테리어를 약 7%로, 생존 물자·방어구·근접무기를 늘림 */
+const TW={
+ housing:{can:14,water:14,bandage:10,rbandage:8,antiseptic:4,rantisep:5,splint:3,plank:8,scrap:8,cloth:10,battery:4,flash:3,hoodie:7,cap:5,bikehelm:2,bat:3,pan:4,knife:3,hoe:3,shovel:2,hatchet:3},
+ store:{can:14,water:14,battery:6,bandage:7,rbandage:4,antiseptic:3,rantisep:3,ammo:4,bat:4,crowbar:3,cutter:3,knife:3,pan:2,hoodie:5,cap:4,jacket:2,scrap:4,cloth:5,flash:3,plank:2},
+ hospital:{rbandage:3,rantisep:3},
+ military:{bayonet:3,crowbar:2,stunbaton:1,cutter:2,jacket:2},
+ lab:{rantisep:2}};
+const MATS=new Set(['scrap','cloth']),isIn=k=>!!FURN[k]&&!MATS.has(k);
+const TARGET=.07;
+for(const rg in REGIONS){const pool=REGIONS[rg].pool,c={},inn={};
+ for(const k of pool){if(!D[k])continue;if(isIn(k))inn[k]=(inn[k]||0)+1;else c[k]=(c[k]||0)+1}
+ const w={};for(const k in c)w[k]=c[k]*3;
+ const t=TW[rg]||{};for(const k in t){if(D[k])w[k]=Math.max(w[k]||0,t[k])}
+ const B=Object.values(w).reduce((a,v)=>a+v,0),Ni=Object.values(inn).reduce((a,v)=>a+v,0);
+ const m=Math.max(1,Math.ceil((1-TARGET)/TARGET*Ni/B));
+ pool.length=0;for(const k in w)for(let i=0;i<w[k]*m;i++)pool.push(k);for(const k in inn)for(let i=0;i<inn[k];i++)pool.push(k)}
+window.__POOLSTAT=()=>{const o={};for(const rg in REGIONS){const p=REGIONS[rg].pool,n=p.length,c={};p.forEach(k=>c[k]=(c[k]||0)+1);const inn=p.filter(isIn).length;o[rg]={n,interior:+(inn/n*100).toFixed(1),meds:+(p.filter(k=>['bandage','rbandage','medkit','antiseptic','rantisep','antibiotic','splint'].includes(k)).length/n*100).toFixed(1),armor:+(p.filter(k=>ARM[k]).length/n*100).toFixed(1),melee:+(p.filter(k=>MELEE[k]&&TY[k]).length/n*100).toFixed(1)}}return o};
 })();
 </script>
 </body></html>
