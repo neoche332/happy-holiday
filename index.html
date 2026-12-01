@@ -858,7 +858,7 @@ try{localStorage.setItem(SK+'t','1')}catch(e){CAN=false}
 SAVE.stash=SAVE.stash||[];SAVE.load=SAVE.load||[];SAVE.mode=SAVE.mode||'base';SAVE.facilities=SAVE.facilities||{workbench:0,bed:0,generator:0};SAVE.survivors=SAVE.survivors||[];
 function sv(){try{localStorage.setItem(SK,JSON.stringify(SAVE))}catch(e){}}
 const pack=l=>l.filter(i=>i.grid!=='tbox').map(i=>{const o={k:i.key,g:i.grid,x:i.x,y:i.y,r:i.r};if(i.mag)o.m=i.mag;return o});
-function mkItem(o,g){const d=D[o.k];if(!d)return;const it={id:uid++,name:d[0],ic:d[1],w:d[2],h:d[3],c:d[4],kg:d[5],grid:g||o.g,x:o.x,y:o.y,r:!!o.r,key:o.k,t:TY[o.k]};if(o.m&&GUNCAP[o.k]){it.mag=Math.min(GUNCAP[o.k],o.m);gunKg(it)}items.push(it);return it}
+function mkItem(o,g){const d=D[o.k];if(!d){if(!window.__LATEDONE)(window.__LATE=window.__LATE||[]).push([Object.assign({},o),g||o.g]);return}const it={id:uid++,name:d[0],ic:d[1],w:d[2],h:d[3],c:d[4],kg:d[5],grid:g||o.g,x:o.x,y:o.y,r:!!o.r,key:o.k,t:TY[o.k]};if(o.m&&GUNCAP[o.k]){it.mag=Math.min(GUNCAP[o.k],o.m);gunKg(it)}items.push(it);return it}
 function sortG(k){const l=items.filter(i=>i.grid===k).sort((a,b)=>b.w*b.h-a.w*a.h||b.h-a.h),snap=l.map(i=>[i,i.x,i.y,i.r]);l.forEach(i=>{i.grid='tmp';i.r=false});let ok=true;
 for(const i of l){const s=spot(i,k);if(!s){ok=false;break}Object.assign(i,s,{grid:k})}
 if(!ok){snap.forEach(([i,x,y,r])=>Object.assign(i,{x,y,r,grid:k}));toast('정리할 수 없어요')}render()}
@@ -867,9 +867,12 @@ function win(){SAVE.rest=1;sv();V='end';clearInterval(hold);const ext=items.filt
 items=[];SAVE.stash.forEach(o=>mkItem(o,'box'));let lost=0;
 // 수색 중 창고 잠금은 유지하되, 탈출 보관 루틴에서만 배치 판정을 허용한다.
 storageTransfer=true;
-try{for(const it of ext){it.grid='tmp';it.r=false;const s=expandedStorageSpot(it);if(s){Object.assign(it,s,{grid:'box'});items.push(it)}else lost++}}finally{storageTransfer=false}
-SAVE.stashRows=40;SAVE.stash=pack(items);SAVE.load=[];SAVE.mode='base';SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.escapes++;sv();
-$('dmsg').textContent='탈출 성공! 아이템 '+(ext.length-lost)+'개('+kg.toFixed(1)+'kg)를 창고에 보관했어요'+(lost?' · 창고가 가득 찼어요. '+lost+'개는 두고 왔어요':'');$('dead').style.display='flex'}
+const EQG=['head','body','main','side','pack','tool','bag'],rest=[];let kept=0,inBag=0;
+try{for(const it of ext.filter(i=>EQG.includes(i.grid)).sort((a,b)=>(a.grid==='pack'?0:a.grid==='bag'?2:1)-(b.grid==='pack'?0:b.grid==='bag'?2:1))){const g=it.grid,x=it.x,y=it.y,r=it.r;it.grid='tmp';if(g==='bag')updateBagSize();if(fits(it,g,x,y,r,it.id)){Object.assign(it,{grid:g,x,y,r});items.push(it);if(g==='bag')inBag++;else kept++}else rest.push(it)}
+for(const it of ext.filter(i=>!EQG.includes(i.grid)))rest.push(it);
+for(const it of rest){it.grid='tmp';it.r=false;const s=spot(it,'bag')||null;if(s){Object.assign(it,s,{grid:'bag'});items.push(it);inBag++;continue}const s2=expandedStorageSpot(it);if(s2){Object.assign(it,s2,{grid:'box'});items.push(it)}else lost++}}finally{storageTransfer=false}
+SAVE.stashRows=40;SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.equip=pack(items.filter(i=>EQG.includes(i.grid)));SAVE.load=[];SAVE.mode='base';SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.escapes++;sv();
+$('dmsg').textContent='탈출 성공! 장착 장비 '+kept+'개와 가방 속 아이템 '+inBag+'개를 그대로 가지고 돌아왔어요 (총 '+kg.toFixed(1)+'kg)'+(rest.length-inBag-lost>0?' · 가방에 안 들어간 '+(rest.length-inBag-lost)+'개는 창고에 넣었어요':'')+(lost?' · 창고가 가득 찼어요. '+lost+'개는 두고 왔어요':'');$('dead').style.display='flex'}
 function updateNav(){const raid=mode==='raid';$('tMap').textContent=raid?'탐색':'라운지';$('tInv').textContent=raid?'가방':'창고';$('tChar').textContent='캐릭터'}
 function restAtBase(){if(mode!=='base')return toast('거점에서만 휴식할 수 있어요');if(SAVE.auto)return toast('자동 수색 중에는 침상에서 쉴 수 없어요');if(S.food<10||S.water<(hasF('cooler')?8:15)){$('loungeSummary').innerHTML+='<p>휴식에 필요한 식량 10, 물 15가 부족해요</p>';return}if(window.pxSleep&&pxSleep.busy())return toast('이미 자는 중이에요');S.food=Math.max(0,S.food-10);S.water=Math.max(0,S.water-(hasF('cooler')?8:15));{const _F=60+20*(SAVE.facilities.bed||0)+(hasF('cot')?10:0),_H=15+5*(SAVE.facilities.bed||0)+(SAVE.survivors.some(v=>v.role==='의무병')?8:0);if(window.pxSleep){hud();saveStatus();pxSleep.start(_F,_H+((SAVE.desk&&SAVE.desk.title==='soul')?10:0));return}S.fatigue=Math.max(0,S.fatigue-_F);S.hp=Math.min(100,S.hp+_H)}hud();saveStatus();renderLounge();$('loungeSummary').innerHTML+='<p>휴식 완료: 피로 -60, 체력 +15</p>'}
 const FACILITY_INFO={
@@ -1594,7 +1597,7 @@ for(const k in BG){if(!D[k])continue;SP[k]=BG[k];try{delete SC[k]}catch(e){}}}
 const _sv=sv;sv=function(){try{if(ready&&mode==='base'&&SAVE.mode==='base')SAVE.equip=eqNow()}catch(e){}_sv()};
 const _r=render;render=function(){_r();try{if(ready&&mode==='base'&&SAVE.mode==='base'){const j=JSON.stringify(eqNow());if(j!==JSON.stringify(SAVE.equip||[])){SAVE.equip=JSON.parse(j);_sv()}}}catch(e){}};
 const _d=depart;depart=function(){if(mode!=='base')return;SAVE.equip=[];ready=false;_d()};
-const _b=boot;boot=function(){const eq=Array.isArray(SAVE.equip)?SAVE.equip.slice():[];const c0={};for(const o of SAVE.stash||[])c0[o.k]=(c0[o.k]||0)+1;_b();try{if(mode==='base'&&SAVE.mode==='base'){for(const o of eq){if(!o||!BAGS[o.k])continue;const n=items.filter(i=>i.grid==='box'&&i.key===o.k).length;if(n>(c0[o.k]||0)){const x=items.find(i=>i.grid==='box'&&i.key===o.k);if(x)items.splice(items.indexOf(x),1)}}eq.sort((a,b)=>(a.g==='pack'?0:1)-(b.g==='pack'?0:1));for(const o of eq)if(o&&D[o.k])mkItem(o);updateBagSize()}}catch(e){}ready=true;try{render()}catch(e){}}}
+const _b=boot;boot=function(){const eq=Array.isArray(SAVE.equip)?SAVE.equip.slice():[];const c0={};for(const o of SAVE.stash||[])c0[o.k]=(c0[o.k]||0)+1;_b();try{if(mode==='base'&&SAVE.mode==='base'){for(const o of eq){if(!o||!BAGS[o.k])continue;const n=items.filter(i=>i.grid==='box'&&i.key===o.k).length;if(n>(c0[o.k]||0)){const x=items.find(i=>i.grid==='box'&&i.key===o.k);if(x)items.splice(items.indexOf(x),1)}}eq.sort((a,b)=>(a.g==='pack'?0:1)-(b.g==='pack'?0:1));for(const o of eq)if(o&&o.k)mkItem(o);updateBagSize()}}catch(e){}ready=true;try{render()}catch(e){}}}
 
 {const _b3=boot;boot=function(){_b3();try{let mv=0;const dest=mode==='raid'?['bag']:['box','bag'];
 for(const k of ['head','body','main','side','pack','tool']){const l=items.filter(i=>i.grid===k);const bad=k==='tool'?l.filter(i=>!TOOLS.has(i.key)):l.slice(1);
@@ -5664,10 +5667,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0052</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0055</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0052";
+(function(){const $=id=>document.getElementById(id),VER="v18-0055";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
@@ -5820,10 +5823,10 @@ function start(p){if(mode!=='base'||act())return;const ld=loadout(),res=sim(p,ld
  SAVE.mode='auto';sv();location.reload()}
 function finish(){const a=act();if(!a||Date.now()<a.end)return;const r=a.res;let lostN=[];
  if(r.dead){SAVE.record.losses++;Object.assign(S,{hp:100,food:75,water:75,fatigue:10,infection:0,bleeding:0,fracture:0,woundInfection:0,wounds:[]})}
- else{SAVE.record.escapes++;const list=[];for(const o of r.ld){const it=mkItem({k:o.k,x:0,y:0,r:0,m:o.m},'tmp');if(it)list.push(it)}for(const k of r.loot){const it=mkItem({k,x:0,y:0,r:0},'tmp');if(it)list.push(it)}
-  list.sort((x,y)=>y.w*y.h-x.w*x.h);for(const it of list){it.r=false;const s=expandedStorageSpot(it);if(s){Object.assign(it,s,{grid:'box'})}else{items.splice(items.indexOf(it),1);lostN.push(it.name)}}
+ else{SAVE.record.escapes++;const list=[];const EQG=['head','body','main','side','pack','tool','bag'],od=g=>g==='pack'?0:g==='bag'?2:1;for(const o of r.ld.slice().sort((a,b)=>od(a.g)-od(b.g))){if(o.g&&EQG.includes(o.g)){const it=mkItem({k:o.k,x:o.x|0,y:o.y|0,r:!!o.r,m:o.m},'tmp');if(it){if(o.g==='bag')updateBagSize();if(fits(it,o.g,it.x,it.y,it.r,it.id))it.grid=o.g;else list.push(it)}continue}const it=mkItem({k:o.k,x:0,y:0,r:0,m:o.m},'tmp');if(it)list.push(it)}for(const k of r.loot){const it=mkItem({k,x:0,y:0,r:0},'tmp');if(it)list.push(it)}
+  list.sort((x,y)=>y.w*y.h-x.w*x.h);updateBagSize();for(const it of list){it.r=false;const sb=spot(it,'bag');if(sb){Object.assign(it,sb,{grid:'bag'});continue}const s=expandedStorageSpot(it);if(s){Object.assign(it,s,{grid:'box'})}else{items.splice(items.indexOf(it),1);lostN.push(it.name)}}
   Object.assign(S,r.fin,{bleeding:0,fracture:0,woundInfection:0,wounds:[]})}
- SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.load=[];
+ SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.load=[];try{SAVE.equip=pack(items.filter(i=>['head','body','main','side','pack','tool','bag'].includes(i.grid)));updateBagSize()}catch(e){}
  SAVE.autoLast={rg:a.rg,dur:a.dur,pt:a.pt,res:{dead:r.dead,ev:r.ev.slice(0,80),loot:r.loot,used:r.used,kills:r.kills,fights:r.fights,fin:r.fin},lost:lostN};
  SAVE.auto=null;SAVE.mode='base';saveStatus();sv();
  if(a.pt){try{__TMX.bump(a.pt.id,{t:Math.round(a.dur*60*.25),c:0})}catch(e){}}
@@ -6108,5 +6111,13 @@ function loop(){if(!DT)return;const c=document.getElementById('dtC');if(!c){DT.r
 
 window.__HALL={open:openHall,darts:openDarts,state:()=>DT,hall:()=>H};
 })();
+</script>
+<script>
+/* 늦게 정의되는 아이템(밧줄·포획틀·동물·씨앗 등) 복원: boot 시점엔 D에 없어서 빠지던 문제 */
+try{const L=window.__LATE||[];window.__LATE=[];window.__LATEDONE=1;let n=0;const miss=[];
+for(const[o,g]of L){if(!D[o.k]){miss.push(o.k);continue}if(g==='tbox')continue;const it=mkItem(o,g);if(!it)continue;
+ if(!G[g]||!fits(it,g,it.x,it.y,it.r,it.id)){it.grid='tmp';const to=[g,mode==='raid'?'bag':'box'];let ok=false;for(const k of to){if(!G[k])continue;const sp=spot(it,k);if(sp){Object.assign(it,sp,{grid:k});ok=true;break}}if(!ok)it.grid=mode==='raid'?'bag':'box'}n++}
+if(n){try{updateBagSize()}catch(e){}if(mode==='base'&&SAVE.mode==='base'){try{bsync()}catch(e){}}try{render()}catch(e){}try{sv()}catch(e){}}
+if(miss.length)console.warn('unknown items',miss)}catch(e){console.error(e)}
 </script>
 </body></html>
