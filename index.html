@@ -774,7 +774,7 @@ function updateFightOdds(){if(!enemy)return;const w=weaponProfile(),ev=evadeChan
 function startAmbush(){if(V!=='map'||enemy||S.hp<=0)return false;enemy=pickEnemy();enemy.max=enemy.hp;guarding=false;ambushFirst=true;showFight(enemy.art);$('enemyName').textContent=enemy.name+' · 출현 가중치 '+enemy.weight+'%';$('enemyStats').textContent='적 체력 '+enemy.hp+' / '+enemy.max+' · 공격력 '+enemy.atk+' · 명중률 '+pct(enemy.acc);$('fightMsg').textContent=enemy.desc+'! 갑자기 달려듭니다.';$('ambush').style.display='flex';updateFightOdds();clearInterval(hold);clearInterval(exploreTimer);return true}
 function fightHud(){if(!enemy)return;$('enemyStats').textContent='적 체력 '+Math.max(0,enemy.hp)+' / '+enemy.max+' · 공격력 '+enemy.atk+' · 명중률 '+pct(Math.min(.95,enemy.acc+(ambushFirst?.08:0)))+' · 내 체력 '+Math.round(S.hp);updateFightOdds();saveStatus()}
 function applyInjury(dmg){if(S.bleeding<=0&&rnd()<(dmg>=12?.30:.16)){S.bleeding=100;$('fightMsg').textContent+=' 출혈 발생! 붕대나 구급상자가 필요해요.'}if(!S.fracture&&dmg>=12&&rnd()<.09){S.fracture=1;$('fightMsg').textContent+=' 뼈가 부러졌어요! 부목으로 치료하세요.'}if(rnd()<.18){S.woundInfection=Math.min(100,S.woundInfection+20);$('fightMsg').textContent+=' 상처가 오염됐어요.'}}
-const ARM={helmet:.12,vest:.25,rhood:.04,rvest:.08};function armorRate(){let r=0;for(const i of items)if((i.grid==='head'||i.grid==='body')&&ARM[i.key])r+=ARM[i.key];return Math.min(.5,r)}function armorDmg(d){const r=armorRate();return r?Math.max(1,Math.round(d*(1-r))):d}
+const ARM={helmet:.12,vest:.25,rhood:.04,rvest:.08};function armorRate(){let r=0;for(const i of items)if((i.grid==='head'||i.grid==='body')&&ARM[i.key])r+=ARM[i.key];return Math.min(.5,r)}function armorDmg(d){const r=armorRate();if(!r)return d;const x=d*(1-r),f=Math.floor(x);return Math.max(1,f+(rnd()<x-f?1:0))}
 function enemyTurn(){if(!enemy)return;const acc=Math.min(.95,enemy.acc+(ambushFirst?.08:0));ambushFirst=false;if(rnd()>=acc){$('fightMsg').textContent=enemy.name+'의 공격이 빗나갔어요!';guarding=false;fightHud();return}if(rnd()<evadeChance()){$('fightMsg').textContent='간발의 차이로 공격을 회피했어요!';guarding=false;fightHud();return}let dmg=armorDmg(enemy.atk);if(guarding){if(rnd()<.75){dmg=Math.max(1,Math.ceil(dmg*.30));$('fightMsg').textContent='방어 성공! 피해를 70% 줄였어요. '+dmg+' 피해.'}else $('fightMsg').textContent='방어 실패! 공격을 그대로 맞았어요. '+dmg+' 피해.';guarding=false}else $('fightMsg').textContent=enemy.name+'의 공격이 적중! '+dmg+' 피해를 입었어요.';S.hp=Math.max(0,S.hp-dmg);S.infection=Math.min(100,S.infection+Math.max(2,Math.round(dmg*.55)));applyInjury(dmg);hud();fightHud();if(S.hp<=0){$('ambush').style.display='none';enemy=null;die()}}
 function finishFight(){const defeated=enemy.name;saveStatus();enemy=null;$('ambush').style.display='none';let it=null;if(rnd()<.70){const loot=['bandage','can','ammo','battery','water'][ri(0,4)];it=add(loot,'bag')}msg(defeated+' 처치! '+(it?'전리품을 챙겼어요.': '전리품 획득 실패 (드롭 확률 70%) 또는 가방 공간 부족'));draw();render();if(activeRegion){explorePaused=false;runExplore()}}
 function attackEnemy(){if(!enemy)return;S.fatigue=Math.min(100,S.fatigue+1.5);const w=weaponProfile();let dmg=w.damage,hitChance=w.hit;if(w.usesAmmo){const ammo=gunAm();if(ammo){gunUse();dmg+=8}else{dmg=8;hitChance=.70;$('fightMsg').textContent=gunReload(true)?'총이 비었어요! 탄약을 급히 장전하느라 이번엔 약한 개머리판 공격!':'장전된 탄약이 없어요! 명중률 70%의 개머리판 공격을 시도합니다.'}}
@@ -786,7 +786,7 @@ $('bAttack').onclick=attackEnemy;$('bGuard').onclick=guardEnemy;$('bFlee').oncli
 function saveStatus(){if(typeof SAVE!=='undefined'){SAVE.status={...S};sv()}}
 function hud(){for(const k of Object.keys(S)){const v=Math.round(S[k]);if($('b'+k))$('b'+k).style.width=v+'%';if($('v'+k))$('v'+k).textContent=v+'%'}if($('binjury'))$('binjury').style.width=Math.max(S.bleeding,S.woundInfection)+'%';if($('vinjury'))$('vinjury').textContent=(S.bleeding>0?'출혈 ':'')+(S.fracture?'골절 ':'')+'상처감염 '+Math.round(S.woundInfection)+'%'}
 function die(){SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.losses++;$('dmsg').textContent=(S.infection>=100?'감염이 전신으로 퍼져':S.food<=0&&S.water<=0?'굶주림과 탈수':S.food<=0?'굶주림':S.water<=0?'탈수':'부상과 감염')+' 쓰러졌어요. 가져간 장비는 잃었어요';SAVE.mode='base';SAVE.load=[];Object.assign(S,{hp:100,food:75,water:75,fatigue:10,infection:0,bleeding:0,fracture:0,woundInfection:0,wounds:[]});SAVE.status={...S};sv();$('dead').style.display='flex';clearInterval(hold)}
-function tick(){tickWounds();S.food=Math.max(0,S.food-.35);S.water=Math.max(0,S.water-.5);if(S.bleeding>0){S.hp=Math.max(0,S.hp-Math.min(1.2,.4*Math.max(1,wnds().filter(x=>x.bleed&&!x.band).length)));S.woundInfection=Math.min(100,S.woundInfection+.8)}if(S.woundInfection>=50)S.infection=Math.min(100,S.infection+.25);if(S.woundInfection>=80)S.hp=Math.max(0,S.hp-.5);
+function tick(){tickWounds();S.food=Math.max(0,S.food-.35);S.water=Math.max(0,S.water-.5);if(S.bleeding>0){S.hp=Math.max(0,S.hp-Math.min(.45,.15*Math.max(1,wnds().filter(x=>x.bleed&&!x.band).length)));S.woundInfection=Math.min(100,S.woundInfection+.8)}if(S.woundInfection>=50)S.infection=Math.min(100,S.infection+.25);if(S.woundInfection>=80)S.hp=Math.max(0,S.hp-.5);
 if(S.food<=0||S.water<=0)S.hp=Math.max(0,S.hp-2);else if(S.food>50&&S.water>50&&S.infection<50)S.hp=Math.min(100,S.hp+.4);
 if(S.infection>=50)S.hp=Math.max(0,S.hp-(S.infection>=80?1.2:.35));if(S.infection>=100)S.hp=0;
 syncWounds();hud();saveStatus();if(S.hp<=0)return die();
@@ -841,7 +841,7 @@ function mkItem(o,g){const d=D[o.k];if(!d)return;const it={id:uid++,name:d[0],ic
 function sortG(k){const l=items.filter(i=>i.grid===k).sort((a,b)=>b.w*b.h-a.w*a.h||b.h-a.h),snap=l.map(i=>[i,i.x,i.y,i.r]);l.forEach(i=>{i.grid='tmp';i.r=false});let ok=true;
 for(const i of l){const s=spot(i,k);if(!s){ok=false;break}Object.assign(i,s,{grid:k})}
 if(!ok){snap.forEach(([i,x,y,r])=>Object.assign(i,{x,y,r,grid:k}));toast('정리할 수 없어요')}render()}
-function depart(){if(mode!=='base')return;SAVE.status={...S};SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.load=pack(items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')));SAVE.mode='raid';SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.runs++;sv();location.reload()}
+function depart(){if(mode!=='base')return;if(SAVE.auto){toast('자동 수색 중에는 직접 수색을 갈 수 없어요');return}SAVE.status={...S};SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.load=pack(items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')));SAVE.mode='raid';SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.runs++;sv();location.reload()}
 function win(){SAVE.rest=1;sv();V='end';clearInterval(hold);const ext=items.filter(i=>(i.grid!=='box'&&i.grid!=='tbox')).sort((a,b)=>b.w*b.h-a.w*a.h),kg=ext.reduce((a,i)=>a+i.kg,0);
 items=[];SAVE.stash.forEach(o=>mkItem(o,'box'));let lost=0;
 // 수색 중 창고 잠금은 유지하되, 탈출 보관 루틴에서만 배치 판정을 허용한다.
@@ -850,7 +850,7 @@ try{for(const it of ext){it.grid='tmp';it.r=false;const s=expandedStorageSpot(it
 SAVE.stashRows=40;SAVE.stash=pack(items);SAVE.load=[];SAVE.mode='base';SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.escapes++;sv();
 $('dmsg').textContent='탈출 성공! 아이템 '+(ext.length-lost)+'개('+kg.toFixed(1)+'kg)를 창고에 보관했어요'+(lost?' · 창고가 가득 찼어요. '+lost+'개는 두고 왔어요':'');$('dead').style.display='flex'}
 function updateNav(){const raid=mode==='raid';$('tMap').textContent=raid?'탐색':'라운지';$('tInv').textContent=raid?'가방':'창고';$('tChar').textContent='캐릭터'}
-function restAtBase(){if(mode!=='base')return toast('거점에서만 휴식할 수 있어요');if(S.food<10||S.water<(hasF('cooler')?8:15)){$('loungeSummary').innerHTML+='<p>휴식에 필요한 식량 10, 물 15가 부족해요</p>';return}if(window.pxSleep&&pxSleep.busy())return toast('이미 자는 중이에요');S.food=Math.max(0,S.food-10);S.water=Math.max(0,S.water-(hasF('cooler')?8:15));{const _F=60+20*(SAVE.facilities.bed||0)+(hasF('cot')?10:0),_H=15+5*(SAVE.facilities.bed||0)+(SAVE.survivors.some(v=>v.role==='의무병')?8:0);if(window.pxSleep){hud();saveStatus();pxSleep.start(_F,_H+((SAVE.desk&&SAVE.desk.title==='soul')?10:0));return}S.fatigue=Math.max(0,S.fatigue-_F);S.hp=Math.min(100,S.hp+_H)}hud();saveStatus();renderLounge();$('loungeSummary').innerHTML+='<p>휴식 완료: 피로 -60, 체력 +15</p>'}
+function restAtBase(){if(mode!=='base')return toast('거점에서만 휴식할 수 있어요');if(SAVE.auto)return toast('자동 수색 중에는 침상에서 쉴 수 없어요');if(S.food<10||S.water<(hasF('cooler')?8:15)){$('loungeSummary').innerHTML+='<p>휴식에 필요한 식량 10, 물 15가 부족해요</p>';return}if(window.pxSleep&&pxSleep.busy())return toast('이미 자는 중이에요');S.food=Math.max(0,S.food-10);S.water=Math.max(0,S.water-(hasF('cooler')?8:15));{const _F=60+20*(SAVE.facilities.bed||0)+(hasF('cot')?10:0),_H=15+5*(SAVE.facilities.bed||0)+(SAVE.survivors.some(v=>v.role==='의무병')?8:0);if(window.pxSleep){hud();saveStatus();pxSleep.start(_F,_H+((SAVE.desk&&SAVE.desk.title==='soul')?10:0));return}S.fatigue=Math.max(0,S.fatigue-_F);S.hp=Math.min(100,S.hp+_H)}hud();saveStatus();renderLounge();$('loungeSummary').innerHTML+='<p>휴식 완료: 피로 -60, 체력 +15</p>'}
 const FACILITY_INFO={
 workbench:{name:'작업대',icon:'🛠️',desc:'장비 정비와 제작 기능의 기반',cost:{plank:2,battery:1},effect:'상자 수색 획득품 +1개 / 레벨'},
 bed:{name:'침상',icon:'🛏️',desc:'거점 휴식 효율 향상',cost:{plank:2,sleep:1},effect:'휴식 시 피로 회복 +20, 체력 회복 +5'},
@@ -2893,6 +2893,7 @@ const APPS=window.__APPS=[
  {id:'pet',n:'반려동물',ic:'collar',bg:'',run:()=>{try{openPets()}catch(e){}}},
  {id:'rest',n:'침상',ic:'bed',bg:'',run:()=>{const w=winOpen('restq','휴식',`<div class="qic">z</div><p style="margin:2px 0">침상에서 잠을 잘까요?<br><small>약 ${Math.ceil((window.pxSleep?pxSleep.dur():150)/6)/10}분 동안 자면서 체력과 피로가 회복돼요. (식량 10 · 물 15)</small></p><div class="dkRow" style="clear:both"><span class="dkBtn pri" data-a="go">쉬기</span><span class="dkBtn" data-a="no">나중에</span></div>`,{w:250,center:1});
   w.querySelector('.bd').onclick=e=>{const a=e.target.dataset.a;if(!a)return;winClose('restq');if(a==='go'){click('tMap');click('bRest')}}}},
+ {id:'auto',n:'자동 수색',ic:'search',bg:'⏱️',run:()=>openAuto()},
  {id:'note',n:'레시피 노트',ic:'note',bg:'',run:()=>click('bNote')},
  {id:'mine',n:'지뢰찾기',ic:'mine',bg:'',run:()=>openMine()},
  {id:'sudo',n:'스도쿠',ic:'sudo',bg:'',run:()=>openSudo()},
@@ -2920,6 +2921,7 @@ desk.addEventListener('pointerdown',e=>{if(!e.target.closest('#dkStartM')&&!e.ta
 
 /* ---------- window manager ---------- */
 const WINS={};let zTop=100;
+window.__WO={winOpen:(...a)=>winOpen(...a),winClose:(...a)=>winClose(...a)};
 function winOpen(id,title,html,o={}){let w=WINS[id];if(w){w.classList.remove('min');focusW(w);if(o.refresh!==false&&html!=null)w.querySelector('.bd').innerHTML=html;renderTasks();return w}
  w=document.createElement('div');w.className='dkW';w.dataset.id=id;w.innerHTML=`<div class="tb"><span class="tt">${title}</span><span class="bt"><i data-b="min">_</i><i data-b="x">✕</i></span></div><div class="bd ${o.cls||''}">${html||''}</div>`;
  g('dkWins').appendChild(w);const W=innerWidth,H=innerHeight,ww=Math.min(o.w||260,W-12);w.style.width=ww+'px';
@@ -3017,6 +3019,7 @@ strawberry:['식량 · 재료','새콤달콤한 딸기. 우유와 잘 어울려�
 seed_strawberry:['씨앗','텃밭에 심으면 약 15분 뒤 딸기 2~3개.',['+ 텃밭에 심기']],seed_pea:['씨앗','텃밭에 심으면 약 11분 뒤 완두콩 3~4개. 추위에 강해요.',['+ 텃밭에 심기']],seed_chili:['씨앗','텃밭에 심으면 약 14분 뒤 고추 2~3개.',['+ 텃밭에 심기']],seed_scallion:['씨앗','텃밭에 심으면 약 9분 뒤 대파 2~3개.',['+ 텃밭에 심기']],seed_mushroom:['씨앗','버섯 재배대에 심으면 약 30분 뒤 버섯, 3번까지 수확해요.',['+ 버섯 재배대에 심기']],
 tomato:['식량 · 재료','빨갛게 익은 토마토. 수프와 볶음에 잘 어울려요.',['+ 허기 +12','+ 요리 재료']],corn:['식량 · 재료','알이 꽉 찬 옥수수. 통째로 구우면 맛있어요.',['+ 허기 +12','+ 요리 재료']],pumpkin:['식량 · 재료','묵직한 호박. 죽이나 구이로.',['+ 허기 +6','+ 요리 재료']],cabbage:['식량 · 재료','아삭한 양배추. 볶음과 스튜에.',['+ 허기 +8','+ 요리 재료']],herb:['재료','향이 강한 허브. 차나 고기 요리에.',['+ 요리 재료']]};
 const SLOTN={head:'머리',body:'몸',main:'주무기',side:'보조무기',pack:'가방'};
+window.IDESCX=IDESC;
 function iinfo(k,seen){const d=(typeof D!=='undefined'&&D[k])||[k],nm=d[0]||k;let cat='물건',desc='',fx=[];const ID=IDESC[k];if(ID){cat=ID[0];desc=ID[1];fx=ID[2].slice()}
  const rows=[];if(window.pxRarName)rows.push(['등급',pxRarName(k)]);if(d[2])rows.push(['크기',d[2]+'×'+d[3]+' 칸']);if(d[5]!=null)rows.push(['무게',(+d[5]).toFixed(1).replace(/\.0$/,'')+' kg']);
  try{if(TY[k])rows.push(['장착',SLOTN[TY[k]]||TY[k]])}catch(e){}
@@ -3467,7 +3470,7 @@ function cpStart(sd){cpStop(true);CP.seed=sd||0;CP.mates={};CP.say='';CP.sayT=0;
 function cpStop(quiet){if(CP.sub){try{CP.sub()}catch(e){}CP.sub=null}clearInterval(CP.iv);CP.iv=null;if(CP.on){cpFlush();try{if(!quiet&&cpOn())__TMX.db().doc(cpP()+'/presence/'+__TMX.uid()).set({rk:'',sd:0,t:Date.now(),n:myNk(),in:-1,sy:'',st:0,m:0,x:0,y:0,hp:0})}catch(e){}}CP.on=false;CP.mates={};const b=g('tdBub');if(b)b.innerHTML='';const c=g('tdChat');if(c)c.style.display='none'}
 function cpPush(force){if(!CP.on||!cpOn()||!pl)return;const now=Date.now();if(!force&&now-CP.lastSent<5000)return;CP.lastSent=now;CP.lx=pl.x;CP.ly=pl.y;const X=__TMX;
  X.db().doc(cpP()+'/presence/'+X.uid()).set({x:Math.round(pl.x*10)/10,y:Math.round(pl.y*10)/10,rk,sd:CP.seed,n:myNk(),hp:Math.round(S.hp),t:now,in:TD.in?bl.indexOf(TD.in):-1,sy:CP.say,st:CP.sayT,m:CP.sayM,lk:myLk()}).catch(()=>{});
- if(now-CP.rt>60000){CP.rt=now;X.db().doc(cpP()+'/raid/'+rk).set({sd:CP.seed,t:now}).catch(()=>{})}}
+ if(now-CP.rt>60000){CP.rt=now;if(!PT.copy||PT.lead)X.db().doc(cpP()+'/raid/'+rk).set(PT.lead?ptDoc(now):{sd:CP.seed,t:now}).catch(()=>{})}}
 function cpAuto(){if(!CP.on)return;if(!activeRegion||!cpOn()){cpStop();return}const now=Date.now();if(!pl)return;const mv=Math.hypot(pl.x-CP.lx,pl.y-CP.ly)>.3;const gap=mateList().length?(mv?8000:30000):(mv?15000:60000);if(now-CP.lastSent>=gap&&(mv||now-CP.lastSent>=gap))cpPush(false);if(now-CP.flushT>=60000)cpFlush()}
 function cpFlush(){CP.flushT=Date.now();if(!cpOn())return;for(const id in CP.tg){if(CP.tg[id]>=1||CP.cc[id]>=.3)__TMX.bump(id,{t:CP.tg[id]||0,c:CP.cc[id]||0});}CP.tg={};CP.cc={}}
 const mateList=()=>Object.keys(CP.mates).map(id=>({id,o:CP.mates[id]})).filter(m=>Date.now()-m.o.rt<100000);
@@ -3499,11 +3502,27 @@ function cpOverlay(){const box=g('tdBub');if(!box)return;const now=Date.now(),us
 function cpLk(v){if(typeof v!=='string')return null;const a=v.split('.').map(Number);if(a.length!==6||a.some(n=>!(n>=0&&n<=9)))return null;return{g:a[0]?1:0,s:Math.min(5,a[1]),k:Math.min(5,a[2]),c:Math.min(5,a[3]),b:Math.min(2,a[4]),t:Math.min(2,a[5])}}
 function myLk(){const l=SAVE.look;if(!l)return '';return[l.g?1:0,l.s|0,l.k|0,l.c|0,l.b|0,l.t|0].join('.')}
 function cpDrawMates(ents,f){const dt=Math.min(.1,(performance.now()-CP.lt)/1000||0);CP.lt=performance.now();if(!CP.on)return;for(const m of mateList()){const o=m.o;if(o.in>=0)continue;const dx=o.x-o.px,dy=o.y-o.py;o.px+=dx*Math.min(1,dt*1.6);o.py+=dy*Math.min(1,dt*1.6);ents.push({y:o.py,k:'m',x:o.px,m:Math.hypot(dx,dy)>.15,c:cpCol(m.id),lk:cpLk(o.lk)})}}
+const PT={lead:false,copy:0,iv:new Set(),seen:{}};
+function ptDoc(now){const o={sd:CP.seed,t:now,pm:1,pn:myNk(),pu:__TMX.uid()},iv=[...PT.iv].slice(0,10);if(iv.length)o.iv=iv;return o}
+const ptEsc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ptUi(){const rs=g('regionSelect');if(!rs)return null;let d=g('ptBox');if(!d){d=document.createElement('div');d.id='ptBox';d.style.cssText='margin:8px 0;padding:8px;border:2px dashed #5a3a2a;background:#fff8ea;font-size:13px;display:none;color:#3a2a20';
+ d.innerHTML='<label style="cursor:pointer"><input type="checkbox" id="ptLead"> 🎉 <b>파티 모집하기</b></label> <small>켜고 지역을 고르면, 팀원이 \'같이 가기\'로 같은 지역에 합류해요. 전투·전리품은 각자예요.</small><div id="ptIv" style="margin-top:6px"></div><div id="ptList"></div>';
+ const h=rs.querySelector('.map-hint')||rs.querySelector('h2')||rs.firstChild;h.insertAdjacentElement('afterend',d);
+ g('ptLead').onchange=e=>{PT.lead=e.target.checked};g('ptIv').onchange=e=>{const c=e.target.closest('[data-ptiv]');if(!c)return;c.checked?PT.iv.add(c.dataset.ptiv):PT.iv.delete(c.dataset.ptiv)};
+ g('ptList').onclick=e=>{const b=e.target.closest('[data-ptr]');if(!b)return;PT.lead=false;PT.copy=1;g('ptLead').checked=false;try{beginRegion(b.dataset.ptr)}catch(_){}}}
+ return d}
+async function ptPoll(){try{const d=ptUi();if(!d)return;const on=cpOn()&&mode==='raid'&&g('regionSelect').style.display!=='none';d.style.display=on?'':'none';if(!on)return;PT.copy=0;g('ptLead').checked=PT.lead;
+ {const me=__TMX.uid(),ms=Object.entries(__TMX.mem()||{}).filter(([u])=>u!==me);g('ptIv').innerHTML=ms.length?'<small>💌 초대할 팀원 (아무도 안 고르면 팀 전체에 보여요)</small><br>'+ms.map(([u,m])=>'<label style="margin-right:10px;cursor:pointer"><input type="checkbox" data-ptiv="'+ptEsc(u)+'"'+(PT.iv.has(u)?' checked':'')+'> '+ptEsc(m.name||'팀원')+'</label>').join(''):''}
+ const X=__TMX,now=Date.now(),L=[];await Promise.all(['housing','store','hospital','military','lab'].map(async k=>{try{const sn=await X.db().doc(cpP()+'/raid/'+k).get(),v=sn&&sn.exists?sn.data():null;if(v&&v.pm&&v.pu!==X.uid()&&now-(v.t||0)<130000&&(!Array.isArray(v.iv)||!v.iv.length||v.iv.includes(X.uid())))L.push([k,v])}catch(e){}}));
+ {const cur={};L.forEach(([k,v])=>{const id=k+v.pu;cur[id]=1;if(!PT.seen[id]&&Array.isArray(v.iv)&&v.iv.includes(X.uid())){try{toast('💌 '+(v.pn||'팀원')+'님이 수색에 초대했어요!')}catch(e){}}});PT.seen=cur}
+ g('ptList').innerHTML=L.map(([k,v])=>'<div style="margin-top:6px">'+(Array.isArray(v.iv)&&v.iv.length?'💌':'🎉')+' <b>'+ptEsc(v.pn||'팀원')+'</b>님이 <b>'+ptEsc(REGIONS[k]?REGIONS[k].name:k)+'</b> '+(Array.isArray(v.iv)&&v.iv.length?'수색에 당신을 초대했어요':'파티원 모집 중')+' <button data-ptr="'+k+'" style="padding:3px 10px;background:#c9423b;color:#fff;border:0;font:inherit;cursor:pointer">같이 가기</button></div>').join('')||'<div style="margin-top:4px;opacity:.6">지금 모집 중인 파티가 없어요</div>'}catch(e){}}
+setInterval(ptPoll,5000);setTimeout(ptPoll,1500);
+window.__PT=PT;window.__ptPoll=ptPoll;
 window.__CP={CP,say:cpSay,near:cpNear};
 
 function tdStop(){cpStop();TD.in=null;TD.on=false;KB.w=KB.a=KB.s=KB.d=0;cancelAnimationFrame(raf);document.body.classList.remove('tdOn');const w=g('tdWrap');if(w)w.style.display='none'}
 const _re=runExplore;runExplore=function(){if(TD.on)return;return _re.apply(this,arguments)};
-const _br=beginRegion;beginRegion=function(key){const r=_br.apply(this,arguments);try{if(activeRegion&&CFG[key]){const ar=activeRegion;if(cpOn()){tdStop();cpSeed(key).then(sd=>{if(activeRegion===ar)tdStart(key,sd)})}else tdStart(key)}else tdStop()}catch(e){console.error(e)}return r};
+const _br=beginRegion;beginRegion=function(key){const r=_br.apply(this,arguments);try{if(activeRegion&&CFG[key]){const ar=activeRegion;if(cpOn()){tdStop();document.body.classList.add('tdOn');try{g('sceneDesc').textContent='🗺️ 지도를 불러오는 중… (팀원과 같은 지도를 맞추는 중이에요)'}catch(e){}cpSeed(key).then(sd=>{if(activeRegion===ar)tdStart(key,sd)})}else tdStart(key)}else tdStop()}catch(e){console.error(e)}return r};
 const _ff=finishFight;finishFight=function(){const z=TD.fz;const r=_ff.apply(this,arguments);if(TD.on&&z){z.alive=false;TD.fz=null;TD.fight=false}return r};
 })();
 </script>
@@ -4760,8 +4779,10 @@ window.previewFx=function(key,it){const o=[];try{
  else if(key==='rnote'){o.push('+ 새 레시피를 하나 배워요')}
  if(it&&it.crk&&o.length)o.push('💔 금 간 병이라 효과가 절반이에요')}catch(e){}return o};
 let P=document.getElementById('fxPrev');if(!P){P=document.createElement('div');P.id='fxPrev';P.style.cssText='display:none;margin:4px 0;padding:6px 8px;border:2px solid #5a3a2a;background:#fff6e6;font-size:12px;line-height:1.5;color:#3a2a20';const inf=document.getElementById('info');inf.parentNode.insertBefore(P,inf.nextSibling)}
-function pv(){let it=null;try{it=get(sel)}catch(e){}if(!it){P.style.display='none';return}const l=previewFx(it.key,it);if(!l.length){P.style.display='none';return}
- P.innerHTML='<b>💡 사용하면</b>'+l.map(t=>'<div>'+(t[0]==='+'?'✅ ':t[0]==='-'?'⚠️ ':'')+t.replace(/^[+\-·]\s/,'')+'</div>').join('');P.style.display='block'}
+function pv(){let it=null;try{it=get(sel)}catch(e){}if(!it){P.style.display='none';return}const ID=window.IDESCX&&IDESCX[it.key],eq=!!(TY[it.key]);let l=previewFx(it.key,it);const fm=t=>'<div>'+(t[0]==='+'?'✅ ':t[0]==='-'?'⚠️ ':'')+t.replace(/^[+\-·]\s/,'')+'</div>';
+ if(ID&&(eq||!l.length)){P.innerHTML='<b>ℹ️ '+ID[0]+'</b><div style="margin:2px 0">'+ID[1]+'</div>'+(ID[2]||[]).map(fm).join('');P.style.display='block';return}
+ if(!l.length){P.style.display='none';return}
+ P.innerHTML='<b>💡 사용하면</b>'+(ID?'<div style="opacity:.75;margin:2px 0">'+ID[1]+'</div>':'')+l.map(fm).join('');P.style.display='block'}
 const _r2b=render2;render2=function(){const r=_r2b.apply(this,arguments);try{pv()}catch(e){}return r};
 const _rdb=render;render=function(){const r=_rdb.apply(this,arguments);try{pv()}catch(e){}return r}}
 {const BIG={chick:['병아리','🐣',2,2,'#ffe27a',1.2,'#ffe27a 3,5,10,9|#ffe27a 4,3,8,2|#fff2a8 5,6,4,3|#f0a030 13,6,2,2|#222222 10,5,1,2|#f0a030 5,14,1,2|#f0a030 10,14,1,2|#f0c850 1,8,3,4'],
@@ -5605,10 +5626,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0018</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0026</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0018";
+(function(){const $=id=>document.getElementById(id),VER="v18-0026";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
@@ -5618,8 +5639,8 @@ window.__RT={run};})();
   async function chk(first){lastC=Date.now();try{const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store',method:(first||!hdr)?'GET':'HEAD'});if(!r.ok)return;const sig=(r.headers.get('etag')||'')+'|'+(r.headers.get('last-modified')||'');
     if(first||!hdr){const t=await r.text(),m=t.match(/VER="(v\d+-\d+)"/);if(first){hdr=sig!=='|';base=sig}if(m&&m[1]!==VER)show(m[1])}
     else if(sig!==base)show('h'+sig)}catch(e){}}
-  setTimeout(()=>chk(true),8000);setInterval(()=>chk(false),600000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastC>180000)chk(false)})}
+  setTimeout(()=>chk(true),4000);setInterval(()=>{if(!document.hidden)chk(false)},60000);
+  const wk=()=>{if(!document.hidden&&Date.now()-lastC>20000)chk(false)};document.addEventListener('visibilitychange',wk);window.addEventListener('focus',wk)}
 
 $('fbOpen').onclick=()=>{$('fbSt').textContent='';$('fbM').classList.add('on')};$('fbNo').onclick=()=>$('fbM').classList.remove('on');
 $('fbGo').onclick=async()=>{const tx=$('fbTx').value.trim().slice(0,500),st=$('fbSt');if(!tx){st.textContent='내용을 적어주세요';return}
@@ -5637,7 +5658,7 @@ window.pxChat=(function(){
  function listHtml(){const x=X(),me=x&&x.uid();if(!msgs.length)return'<div style="opacity:.6;text-align:center;margin-top:30px">아직 대화가 없어요. 첫 인사를 남겨 보세요!</div>';
   return msgs.map(m=>{const mine=m.u===me,nm=mine?'나':esc(m.n||(x&&x.name(m.u))||'친구');return`<div style="display:flex;flex-direction:column;align-items:${mine?'flex-end':'flex-start'};margin:4px 0"><small style="opacity:.7">${nm} · ${hm(m.t||0)}</small><div style="max-width:78%;padding:5px 8px;border:2px solid ${mine?'#c9423b':'#5a3a2a'};background:${mine?'#fde4e0':'#fff8ea'};word-break:break-all;white-space:pre-wrap">${esc(m.tx||'')}</div></div>`}).join('')}
  function body(){const x=X();if(!x||!x.on())return'<div class="ev" style="padding:10px">👥 팀에 들어가야 채팅할 수 있어요.<br><small>팀 벙커에서 팀 코드로 합류하면, 같은 팀 친구들과 이야기할 수 있어요.</small></div>';
-  return'<div id="tcList" style="height:290px;overflow:auto;padding:6px;border:2px solid #5a3a2a;background:#fffdf5;font-size:13px"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="tcIn" maxlength="100" placeholder="메시지 (100자까지)" style="flex:1;padding:6px;border:2px solid #5a3a2a;font:inherit;background:#fff"><button id="tcGo" style="padding:6px 12px;background:#c9423b;color:#fff;border:0;font:inherit;cursor:pointer">보내기</button></div><small style="opacity:.7;display:block;margin-top:4px">이 창을 열어 둘 때만 새 글이 실시간으로 보여요. 최근 40개까지 보여요.</small>'}
+  return'<div id="tcList" style="height:290px;overflow:auto;padding:6px;border:2px solid #5a3a2a;background:#fffdf5;font-size:13px"></div><div style="display:flex;gap:6px;margin-top:6px"><input id="tcIn" maxlength="100" placeholder="메시지 (100자까지)" style="flex:1;padding:6px;border:2px solid #5a3a2a;font:inherit;background:#fff;color:#1f7a2e;caret-color:#1f7a2e"><button id="tcGo" style="padding:6px 12px;background:#c9423b;color:#fff;border:0;font:inherit;cursor:pointer">보내기</button></div><small style="opacity:.7;display:block;margin-top:4px">이 창을 열어 둘 때만 새 글이 실시간으로 보여요. 최근 40개까지 보여요.</small>'}
  function paint(){const w=win();if(!w)return;const L=w.querySelector('#tcList');if(!L)return;const near=L.scrollHeight-L.scrollTop-L.clientHeight<60;L.innerHTML=listHtml();if(near||!L.dataset.s){L.scrollTop=L.scrollHeight;L.dataset.s=1}}
  function stop(){if(un){try{un()}catch(e){}un=null}}
  function send(){const x=X(),w=win();if(!x||!x.on()||!w)return;const inp=w.querySelector('#tcIn');const tx=(inp.value||'').trim().slice(0,100);if(!tx)return;
@@ -5649,5 +5670,120 @@ window.pxChat=(function(){
    un=x.db().colLast('teams/'+x.code()+'/chat',40).onSnapshot(q=>{msgs=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.t||0)-(b.t||0));paint()},()=>{});
    w.querySelector('#tcGo').onclick=send;w.querySelector('#tcIn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}}}
  return{open,send,stop}})();
+</script>
+<script>
+(()=>{
+const g=id=>document.getElementById(id);
+const winOpen=(...a)=>__WO.winOpen(...a),winClose=(...a)=>__WO.winClose(...a);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TIERN=['낯선 사이','안면 있는 사이','동료','믿음직한 동료','단짝'];
+const HEAL={bandage:15,rbandage:6,medkit:45};
+const DURS=[10,25,45];
+const act=()=>(SAVE.auto&&!SAVE.auto.done)?SAVE.auto:null;
+const nm=k=>(D[k]&&D[k][0])||k, em=k=>(D[k]&&D[k][1])||'📦';
+const loadout=()=>pack(items.filter(i=>i.grid!=='box'&&i.grid!=='tbox'));
+const freeCells=()=>{let u=0;for(const i of items)if(i.grid==='bag')u+=i.w*i.h;try{return Math.max(0,G.bag.cols*G.bag.rows-u)}catch(e){return 12}};
+const team=()=>{try{return window.__TMX&&__TMX.on()}catch(e){return false}};
+const mates=()=>{if(!team())return[];const X=__TMX,me=X.uid();return Object.entries(X.mem()||{}).filter(([u])=>u!==me).map(([u,m])=>({id:u,name:(m&&m.name)||'팀원',tier:Math.min(4,Math.max(0,X.tier(me,u)|0))}))};
+function sim(p,ld0,st0,ctx){
+ const ld=ld0.map(o=>({...o})),R=REGIONS[p.rg],n=Math.max(2,Math.round(p.dur/2.5)),per=p.dur/n;
+ let hp=st0.hp,food=st0.food,water=st0.water,fat=st0.fatigue,inf=st0.infection;
+ const ev=[],loot=[],used=[];let dead=null,kills=0,fights=0,cells=ctx.free,full=false,shareN=0,lastShare=-9;
+ const pt=p.pt,tier=pt?pt.tier:0,pn=pt?pt.name:'';
+ const log=(i,ic,tx)=>ev.push({m:Math.round((i+1)*per),ic,tx});
+ const take=f=>{const i=ld.findIndex(f);if(i<0)return null;const o=ld[i];ld.splice(i,1);used.push(o.k);return o};
+ const gun=ld.find(o=>GUNCAP[o.k]&&(o.g==='main'||o.g==='side'));
+ const shoot=()=>{if(gun&&(gun.m||0)>0){gun.m--;return true}const a=ld.findIndex(o=>o.k==='ammo');if(a>=0){ld.splice(a,1);used.push('ammo');return true}return false};
+ const pool=(R.pool||[]).filter(k=>D[k]);
+ const fight=i=>{fights++;const tot=ENEMIES.reduce((a,e)=>a+e.weight,0);let r=Math.random()*tot,E=ENEMIES[0];for(const e of ENEMIES){if((r-=e.weight)<0){E=e;break}}
+  let eh=E.hp,turn=0,assisted=false;log(i,'⚠️',E.name+'와 마주쳤어요');
+  while(eh>0&&hp>0&&turn++<14){
+   let hit=ctx.prof.hit-(fat>=60?.1:0),dm=ctx.prof.damage;
+   if(ctx.prof.usesAmmo&&!shoot()){hit=.70;dm=7}
+   if(Math.random()<hit)eh-=Math.round(dm*(.8+Math.random()*.4));
+   if(pt&&eh>0&&Math.random()<.65){eh-=5+2*tier;if(!assisted){assisted=true;log(i,'🤝',pn+'이(가) 옆에서 거들었어요')}}
+   if(eh<=0)break;
+   if(Math.random()<Math.min(.95,E.acc)&&Math.random()>=ctx.evd){
+    if(pt&&tier>=3&&Math.random()<.3){log(i,'🛡️',pn+'이(가) 대신 맞아 줬어요!');continue}
+    const d=ctx.arm(E.atk);hp-=d;inf=Math.min(100,inf+Math.max(2,Math.round(d*.55)))}
+  }
+  if(hp<=0){dead='전투 중 쓰러졌어요';log(i,'💀',E.name+'에게 당했어요');return}
+  if(eh>0){log(i,'🏃',E.name+'을(를) 떨쳐 내고 빠져나왔어요');return}
+  kills++;log(i,'⚔️',E.name+' 처치 (체력 '+Math.max(1,Math.round(hp))+')')};
+ for(let i=0;i<n&&!dead;i++){
+  food=Math.max(0,food-3.5);water=Math.max(0,water-4.5);fat=Math.min(100,fat+2.5);
+  if(food<=0||water<=0)hp-=2;if(inf>=50)hp-=1;
+  if(water<35){const o=take(o=>USE[o.k]&&USE[o.k][0]==='water'&&USE[o.k][1]>0);if(o){water=Math.min(100,water+USE[o.k][1]);log(i,'💧',nm(o.k)+' 사용 (갈증 +'+USE[o.k][1]+')')}}
+  if(food<35){const o=take(o=>USE[o.k]&&USE[o.k][0]==='food'&&USE[o.k][1]>0);if(o){food=Math.min(100,food+USE[o.k][1]);log(i,'🍽️',nm(o.k)+' 섭취 (허기 +'+USE[o.k][1]+')')}}
+  if(hp<45){const o=take(o=>HEAL[o.k]);if(o){hp=Math.min(100,hp+HEAL[o.k]);log(i,'🩹',nm(o.k)+' 사용 (체력 +'+HEAL[o.k]+')')}
+   else if(pt&&tier>=2&&shareN<2&&i-lastShare>=2){shareN++;lastShare=i;hp=Math.min(100,hp+12);log(i,'💊',pn+'이(가) 붕대를 나눠 줬어요 (체력 +12)')}}
+  if(inf>=55){const o=take(o=>USE[o.k]&&USE[o.k][0]==='infection'&&USE[o.k][1]<0);if(o){inf=Math.max(0,inf+USE[o.k][1]);log(i,'💉',nm(o.k)+' 사용 (감염도 '+USE[o.k][1]+')')}}
+  if(hp<=0){dead=(food<=0||water<=0)?'굶주림과 탈수로 쓰러졌어요':'부상과 감염으로 쓰러졌어요';log(i,'💀',dead);break}
+  if(Math.random()<(R.enemy||.25))fight(i);if(dead)break;
+  if(pool.length&&Math.random()<.55+(pt&&tier>=2?.1:0)){const k=pool[Math.floor(Math.random()*pool.length)],c=D[k][2]*D[k][3];
+   if(c>cells){if(!full){full=true;log(i,'🎒','가방이 가득 차서 더는 못 챙겼어요')}}else{loot.push(k);cells-=c;log(i,'📦',nm(k)+' 발견')}}
+ }
+ if(!dead&&pt){
+  if(tier<=1&&loot.length&&Math.random()<.07){const j=Math.floor(Math.random()*loot.length),k=loot.splice(j,1)[0];ev.push({m:p.dur,ic:'😈',tx:pn+'이(가) '+nm(k)+'을(를) 슬쩍 가로챘어요…'})}
+  else if(tier>=4&&Math.random()<.3){const k=['medkit','can','water','ammo'].filter(x=>D[x])[Math.floor(Math.random()*4)]||'can';loot.push(k);ev.push({m:p.dur,ic:'🎁',tx:pn+'이(가) 숨겨 둔 '+nm(k)+'을(를) 나눠 줬어요'})}
+ }
+ return{dead,ev,loot,used,kills,fights,n,ld,fin:{hp:Math.max(0,Math.round(hp)),food:Math.round(food),water:Math.round(water),fatigue:Math.round(fat),infection:Math.round(inf)}}}
+function ctxNow(){let prof={hit:.7,damage:7,usesAmmo:false};try{prof=weaponProfile()}catch(e){}return{prof,evd:(()=>{try{return evadeChance()}catch(e){return .12}})(),arm:d=>armorDmg(d),free:freeCells()}}
+function estimate(p){const ld=loadout(),c=ctxNow();let ok=0,lt=0;const N=150;for(let i=0;i<N;i++){const r=sim(p,ld,S,c);if(!r.dead){ok++;lt+=r.loot.length}}return{surv:ok/N,loot:ok?lt/ok:0,ld,c}}
+let tmr=null;
+function fmt(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function bar(){let b=g('autoBar');const a=act();if(!a){if(b)b.style.display='none';return}
+ if(!b){b=document.createElement('div');b.id='autoBar';b.style.cssText='position:fixed;left:8px;bottom:46px;z-index:9990;background:#fff8ea;border:3px solid #5a3a2a;box-shadow:3px 3px 0 #0003;padding:5px 9px;font-size:12px;color:#3a2a20;cursor:pointer';b.onclick=openAuto;document.body.appendChild(b)}
+ const left=a.end-Date.now();b.style.display='';b.innerHTML=left>0?'⏱️ 자동 수색 중 <b>'+fmt(left)+'</b>':'✅ <b>자동 수색 끝!</b> 결과 확인';
+ const w=g('autoRun');if(w)w.innerHTML=runHtml()}
+function runHtml(){const a=act();if(!a)return'';const R=REGIONS[a.rg],left=a.end-Date.now(),tot=a.end-a.t0,p=Math.min(100,Math.round((1-left/tot)*100));
+ return'<div style="margin:6px 0"><b>'+esc(R.art||'')+' '+esc(R.name)+'</b> · '+a.dur+'분'+(a.pt?' · 🤝 '+esc(a.pt.name):'')+'</div><div style="height:10px;border:2px solid #5a3a2a;background:#fff"><div style="height:100%;width:'+p+'%;background:#c9423b"></div></div><div style="margin:6px 0">'+(left>0?'남은 시간 <b>'+fmt(left)+'</b>':'✅ 끝났어요! 결과를 확인하세요')+'</div>'}
+function openAuto(){
+ const a=act();
+ if(a){const w=winOpen('autoq','⏱️ 자동 수색','<div style="font-size:12px;line-height:1.55"><div id="autoRun">'+runHtml()+'</div><div class="dkRow" style="clear:both"><span class="dkBtn pri" data-a="res">'+(a.end<=Date.now()?'결과 확인':'결과는 끝난 뒤에')+'</span><span class="dkBtn" data-a="no">닫기</span></div><small>수색 중에는 직접 수색과 침상 휴식을 할 수 없어요.</small></div>',{w:290,center:1});
+  w.querySelector('.bd').onclick=e=>{const k=e.target.dataset.a;if(k==='no')winClose('autoq');if(k==='res'){if(Date.now()<a.end)return toast('아직 수색 중이에요');finish()}};return}
+ if(mode!=='base')return toast('거점에서만 보낼 수 있어요');
+ const rg=Object.keys(REGIONS),ms=mates();
+ const html='<div style="font-size:12px;line-height:1.6"><b>시간을 정해 두면 알아서 수색하고, 끝나면 결과를 알려 줘요.</b><br><small>⚠️ 쓰러지면 가져간 장비를 모두 잃어요. 수색 중엔 직접 수색·침상 휴식 불가.</small>'
+ +'<div style="margin-top:6px">지역 <select id="aqR">'+rg.map(k=>'<option value="'+k+'">'+esc(REGIONS[k].name)+' (위험 '+esc(REGIONS[k].risk)+')</option>').join('')+'</select></div>'
+ +'<div>시간 '+DURS.map((d,i)=>'<label style="margin-right:8px"><input type="radio" name="aqD" value="'+d+'"'+(d===25?' checked':'')+'> '+d+'분</label>').join('')+'</div>'
+ +'<div>동행 <select id="aqP"><option value="">혼자 가요</option>'+ms.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+' ('+TIERN[m.tier]+')</option>').join('')+'</select></div>'
+ +'<div id="aqEst" style="margin:6px 0;padding:6px;border:2px dashed #5a3a2a"></div>'
+ +'<div class="dkRow" style="clear:both"><span class="dkBtn pri" data-a="go">출발!</span><span class="dkBtn" data-a="no">닫기</span></div></div>';
+ const w=winOpen('autoq','⏱️ 자동 수색',html,{w:300,center:1});
+ const cur=()=>{const bd=w.querySelector('.bd'),r=bd.querySelector('#aqR').value,d=+(bd.querySelector('input[name=aqD]:checked')||{value:25}).value,pid=bd.querySelector('#aqP').value,pt=pid?ms.find(m=>m.id===pid):null;return{rg:r,dur:d,pt}};
+ const upd=()=>{try{const p=cur(),e=estimate(p),n=e.ld.length,cs=e.c;g('aqEst')&&(g('aqEst').innerHTML='🎒 챙긴 장비 '+n+'개 · 무기 '+esc(cs.prof.name||'맨손')+' · 방어 −'+Math.round((typeof armorRate==='function'?armorRate():0)*100)+'%<br>🩺 체력 '+Math.round(S.hp)+' · 허기 '+Math.round(S.food)+' · 갈증 '+Math.round(S.water)+'<br><b>예상 생존율 '+Math.round(e.surv*100)+'%</b> · 평균 전리품 '+e.loot.toFixed(1)+'개'+(n?'':'<br><span style="color:#c9423b">장비를 하나도 안 챙겼어요!</span>'))}catch(er){console.error(er)}};
+ w.querySelector('.bd').onchange=upd;upd();
+ w.querySelector('.bd').onclick=e=>{const k=e.target.dataset.a;if(k==='no')winClose('autoq');if(k==='go'){const p=cur();winClose('autoq');start(p)}}}
+function start(p){if(mode!=='base'||act())return;const ld=loadout(),res=sim(p,ld,S,ctxNow()),now=Date.now();
+ SAVE.record=SAVE.record||{runs:0,escapes:0,losses:0};SAVE.record.runs++;
+ SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.load=[];SAVE.equip=[];SAVE.status={...S};
+ SAVE.auto={t0:now,end:now+p.dur*60000,dur:p.dur,rg:p.rg,pt:p.pt?{id:p.pt.id,name:p.pt.name,tier:p.pt.tier}:null,res};
+ SAVE.mode='auto';sv();location.reload()}
+function finish(){const a=act();if(!a||Date.now()<a.end)return;const r=a.res;let lostN=[];
+ if(r.dead){SAVE.record.losses++;Object.assign(S,{hp:100,food:75,water:75,fatigue:10,infection:0,bleeding:0,fracture:0,woundInfection:0,wounds:[]})}
+ else{SAVE.record.escapes++;const list=[];for(const o of r.ld){const it=mkItem({k:o.k,x:0,y:0,r:0,m:o.m},'tmp');if(it)list.push(it)}for(const k of r.loot){const it=mkItem({k,x:0,y:0,r:0},'tmp');if(it)list.push(it)}
+  list.sort((x,y)=>y.w*y.h-x.w*x.h);for(const it of list){it.r=false;const s=expandedStorageSpot(it);if(s){Object.assign(it,s,{grid:'box'})}else{items.splice(items.indexOf(it),1);lostN.push(it.name)}}
+  Object.assign(S,r.fin,{bleeding:0,fracture:0,woundInfection:0,wounds:[]})}
+ SAVE.stash=pack(items.filter(i=>i.grid==='box'));SAVE.load=[];
+ SAVE.autoLast={rg:a.rg,dur:a.dur,pt:a.pt,res:{dead:r.dead,ev:r.ev.slice(0,80),loot:r.loot,used:r.used,kills:r.kills,fights:r.fights,fin:r.fin},lost:lostN};
+ SAVE.auto=null;SAVE.mode='base';saveStatus();sv();
+ if(a.pt){try{__TMX.bump(a.pt.id,{t:Math.round(a.dur*60*.25),c:0})}catch(e){}}
+ try{render()}catch(e){}try{renderBunker&&renderBunker()}catch(e){}bar();showRes(SAVE.autoLast)}
+function cnt(l){const m={};l.forEach(k=>m[k]=(m[k]||0)+1);return Object.entries(m)}
+function showRes(L){if(!L)return;const r=L.res,R=REGIONS[L.rg]||{name:L.rg};
+ const head=r.dead?'<div style="font-size:15px;color:#c9423b"><b>💀 쓰러졌어요…</b></div><div>가져간 장비를 모두 잃었어요.</div>':'<div style="font-size:15px;color:#2f7a3a"><b>✅ 무사히 돌아왔어요!</b></div>';
+ const chips=a=>a.length?a.map(([k,n])=>'<span style="display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border:2px solid #5a3a2a;background:#fff">'+em(k)+' '+esc(nm(k))+(n>1?' ×'+n:'')+'</span>').join(''):'<small>없음</small>';
+ const html='<div style="font-size:12px;line-height:1.55">'+head
+ +'<div style="margin:4px 0"><b>'+esc(R.name)+'</b> · '+L.dur+'분'+(L.pt?' · 🤝 '+esc(L.pt.name)+' ('+TIERN[L.pt.tier]+')':' · 혼자')+'</div>'
+ +'<div>⚔️ 마주친 적 '+r.fights+' · 처치 '+r.kills+(r.dead?'':' · 체력 '+r.fin.hp+' · 허기 '+r.fin.food+' · 갈증 '+r.fin.water+' · 감염도 '+r.fin.infection)+'</div>'
+ +(r.dead?'':'<div style="margin-top:6px"><b>📦 수확물</b><br>'+chips(cnt(r.loot))+'</div>'+(L.lost&&L.lost.length?'<div style="color:#c9423b">창고가 가득 차서 못 넣은 것: '+esc(L.lost.join(', '))+'</div>':''))
+ +(r.used.length?'<div style="margin-top:6px"><b>🧰 쓴 물건</b><br>'+chips(cnt(r.used))+'</div>':'')
+ +'<div style="margin-top:6px"><b>📜 있었던 일</b></div><div style="max-height:190px;overflow:auto;border:2px solid #5a3a2a;background:#fffdf5;padding:4px 6px">'+(r.ev.length?r.ev.map(e=>'<div><small style="opacity:.6">'+e.m+'분</small> '+e.ic+' '+esc(e.tx)+'</div>').join(''):'<small>조용한 수색이었어요.</small>')+'</div>'
+ +'<div class="dkRow" style="clear:both;margin-top:8px"><span class="dkBtn pri" data-a="no">확인</span></div></div>';
+ const w=winOpen('autores','⏱️ 자동 수색 결과',html,{w:310,center:1});w.querySelector('.bd').onclick=e=>{if(e.target.dataset.a==='no')winClose('autores')}}
+window.openAuto=openAuto;window.__AUTO={act,sim,estimate,start,finish,showRes,bar};
+clearInterval(tmr);tmr=setInterval(bar,1000);setTimeout(bar,800);
+})();
 </script>
 </body></html>
