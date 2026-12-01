@@ -5653,10 +5653,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0039</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0041</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0039";
+(function(){const $=id=>document.getElementById(id),VER="v18-0041";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
@@ -5870,6 +5870,38 @@ for(const rg in REGIONS){const pool=REGIONS[rg].pool,c={},inn={};
  const m=Math.max(1,Math.ceil((1-TARGET)/TARGET*Ni/B));
  pool.length=0;for(const k in w)for(let i=0;i<w[k]*m;i++)pool.push(k);for(const k in inn)for(let i=0;i<inn[k];i++)pool.push(k)}
 window.__POOLSTAT=()=>{const o={};for(const rg in REGIONS){const p=REGIONS[rg].pool,n=p.length,c={};p.forEach(k=>c[k]=(c[k]||0)+1);const inn=p.filter(isIn).length;o[rg]={n,interior:+(inn/n*100).toFixed(1),meds:+(p.filter(k=>['bandage','rbandage','medkit','antiseptic','rantisep','antibiotic','splint'].includes(k)).length/n*100).toFixed(1),armor:+(p.filter(k=>ARM[k]).length/n*100).toFixed(1),melee:+(p.filter(k=>MELEE[k]&&TY[k]).length/n*100).toFixed(1)}}return o};
+})();
+</script>
+<style>
+#info,#fxPrev{display:none!important}
+#itPop{position:fixed;z-index:99990;display:none;box-sizing:border-box;width:min(250px,calc(100vw - 16px));padding:7px 9px;border:3px solid #5a3a2a;background:#fff6e6;color:#3a2a20;font-size:12px;line-height:1.5;box-shadow:3px 3px 0 #0004;pointer-events:none}
+#itPop .pn{font-weight:500;margin-bottom:3px;display:block}
+#itPop #fxPrev{display:block!important;margin:4px 0 0;padding:0;border:0;background:none;font-size:12px}
+</style>
+<script>
+(()=>{
+const pop=document.createElement('div');pop.id='itPop';document.body.appendChild(pop);
+let pid=null,dn=null;
+const hide=()=>{pop.style.display='none';pid=null};
+function fill(){const inf=document.getElementById('info'),fx=document.getElementById('fxPrev');
+ let h='<span class="pn">'+(inf?inf.innerHTML:'')+'</span>';
+ if(fx&&fx.innerHTML&&fx.style.display==='block'){h+='<div class="pf">'+fx.innerHTML+'</div>'}else{const it=(()=>{try{return get(pid)}catch(e){return null}})();if(it){const x=extra(it.key);if(x)h+='<div class="pf">'+x+'</div>'}}
+ pop.innerHTML=h}
+const XD={rice:'든든한 곡물. 요리 재료로 써요.',salt:'요리에 간을 맞추는 소금.',onion:'요리에 풍미를 더하는 채소.',egg:'단백질이 풍부한 달걀. 요리 재료로 써요.'};
+function extra(k){let o='';try{const b=(typeof BAGS!=='undefined')&&BAGS[k];if(b){const sp=Math.round((b.speed-1)*100);o+='<div>등에 메는 가방. 클수록 많이 들지만 느려져요.</div><div>🎒 '+b.cols+'×'+b.rows+'칸 · '+b.capacity+'kg</div><div>'+(sp>0?'✅ 이동 속도 +'+sp+'%':sp<0?'⚠️ 이동 속도 '+sp+'%':'· 이동 속도 영향 없음')+'</div>'}
+ const f=(typeof FURN!=='undefined')&&FURN[k];if(f){o+='<div>벙커에 놓는 '+(f.wall?'벽걸이 ':'')+'가구.'+(f.bw?' ('+f.bw+'×'+f.bh+'칸)':'')+'</div>';const fx=f.fx||'장식';o+='<div>'+(fx==='장식'||/^장식/.test(fx)?'· ':'✅ ')+fx+'</div>';if(f.cost)o+='<div style="opacity:.75">🔨 '+Object.entries(f.cost).map(([a,n])=>((D[a]&&D[a][0])||a)+' '+n).join(', ')+'</div>'}
+ if(XD[k])o+='<div>'+XD[k]+'</div>'}catch(e){}return o}
+function place(el){const r=el.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;pop.style.display='block';pop.style.visibility='hidden';
+ const pw=pop.offsetWidth,ph=pop.offsetHeight;let x=r.left+r.width/2-pw/2;x=Math.max(8,Math.min(vw-pw-8,x));
+ let y=r.bottom+6;if(y+ph>vh-8){y=r.top-ph-6;if(y<8)y=Math.max(8,Math.min(vh-ph-8,r.top+4))}
+ pop.style.left=x+'px';pop.style.top=y+'px';pop.style.visibility='visible'}
+function show(el){pid=+el.dataset.id;fill();place(el)}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.grid .item');dn=el?{x:e.clientX,y:e.clientY,el}:null;hide()},true);
+document.addEventListener('pointerup',e=>{if(!dn)return;const d=dn;dn=null;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;
+ setTimeout(()=>{const el=document.querySelector('.grid .item[data-id="'+d.el.dataset.id+'"]');if(el&&el.classList.contains('sel'))show(el)},30)},true);
+addEventListener('scroll',hide,true);addEventListener('resize',hide);
+const _r=render;render=function(){const r=_r.apply(this,arguments);if(pid!=null){const el=document.querySelector('.grid .item[data-id="'+pid+'"]');if(el&&el.classList.contains('sel')){fill();place(el)}else hide()}return r};
+window.__POP={hide,show};
 })();
 </script>
 </body></html>
