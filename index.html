@@ -3587,7 +3587,7 @@ body.hzOn #interiorRoom,body.hzOn #spotBtns,body.hzOn #interiorTip{display:none!
 #hzStats em{font-style:normal;color:#f8f1dc}
 #hzStats i{display:block;height:7px;background:#07040a;border:1px solid #4a3a46;box-sizing:border-box}
 #hzStats u{display:block;height:100%;text-decoration:none}
-#hzBtns{display:flex;gap:8px;margin-top:8px}
+#hzBtns{display:flex;gap:8px;margin-top:8px}#hzKey{display:none;margin-top:6px;font-size:12px;opacity:.7;line-height:1.4}body.pcA #hzKey{display:block}body.pcA #hzWrap{max-width:max(380px,calc((100vh/var(--pz,1) - 395px)*1.25));margin:8px auto}body.pcA:not(.pcBase) #pcInfo{display:none}
 #hzPerk{position:fixed;inset:0;z-index:94;display:none;align-items:center;justify-content:center;background:rgba(15,8,13,.84);padding:16px}
 #hzPerk.on{display:flex}
 #hzPerk .bx{width:min(100%,360px);background:#2a1a26;border:3px solid #bba77e;color:#f2e8d3;padding:14px;box-shadow:6px 6px 0 #09080a}
@@ -3640,7 +3640,9 @@ function walkStep(dt){if(HZ.lock>0){HZ.lock-=dt;HZ.mv=false;return}
  if(dx||dy)HZ.tg=null;else if(HZ.tg){const ex=HZ.tg.x-HZ.px,ey=HZ.tg.y-HZ.fy,dd=Math.hypot(ex,ey);if(dd<2){const f=HZ.tg.act;HZ.tg=null;HZ.mv=false;touch();if(f)f();return}dx=ex/dd;dy=ey/dd}
  const m=Math.hypot(dx,dy);HZ.mv=m>0;
  if(m>0){const sp=62*dt*(typeof moveSpeed==='function'?Math.max(.5,moveSpeed()):1),ox=HZ.px,oy=HZ.fy;let nx=HZ.px+dx/m*sp,ny=Math.max(112,Math.min(154,HZ.fy+dy/m*sp*.7));const b=bnd(ny);nx=Math.max(b[0],Math.min(b[1],nx));HZ.px=nx;HZ.fy=ny;if(Math.hypot(nx-ox,ny-oy)<.01){HZ.tg=null;HZ.mv=false}}
+ if(!KS.d)HZ.exW=false;if(KS.d&&!HZ.exW&&HZ.fy>=153.5&&!(HZ.tg)){HZ.exT=(HZ.exT||0)+dt;if(HZ.exT>.32){HZ.exT=0;HZ.exW=true;exitKey()}}else HZ.exT=0;
  touch()}
+function exitKey(){if(busy())return;if(HZ.scene==='room')leave();else if(HZ.house&&HZ.scene==='corr')houseLeave()}
 function interact(){if(busy()||HZ.scene!=='room')return;const it=HZ.near||nearItem();if(it)searchItem(it);else say('가구 앞으로 가까이 가자.')}
 const LS={bed:[5,2],cab:[4,3],cart:[4,2],desk:[4,2],crate:[4,3]};let LI=null,LSEL=null,LDR=null;
 function mkLoot(key){const d=D[key];return{id:'L'+(uid++),name:d[0],ic:d[1],w:d[2],h:d[3],c:d[4],kg:d[5],key,r:false,x:0,y:0,grid:'loot',t:TY[key]}}
@@ -3790,12 +3792,13 @@ function offerPerk(title){return;const ks=Object.keys(PERKS).filter(k=>(HZ.perk[
 function descend(){HZ.floor++;HZ.seen=0;HZ.total=HZ.house?3:5;HZ.offered={};HZ.anx=Math.max(0,HZ.anx-15);newCorr();g('sceneTitle').textContent=HZ.house?'📍 '+hkk().t+' '+flN():'📍 병원 '+HZ.floor+'층';prog();say((HZ.house?flN():HZ.floor+'층')+'으로 내려왔다. 공기가 더 무겁다.');offerPerk(HZ.floor+'층 · 능력 선택')}
 function stairs(d){say('문 너머에 아래층으로 이어지는 계단이 보인다.');showPick('아래층으로 가는 계단','내려갈수록 더 위험하지만 전리품도 늘어요.',[{t:'내려간다',d:(HZ.house?'지하 '+HZ.floor+'층':(HZ.floor+1)+'층')+' · 감염체 강화 / 전리품 증가',f:descend},{t:'아직 더 뒤져 본다',d:'복도로 돌아가요',f:()=>{d.used=false;spawn();say('계단은 나중에 쓰자. 아직 뒤질 방이 있다.')}}])}
 function hzStart(h){HZ.seg=1;HZ.floor=1;HZ.house=!!h;HZ.on=true;HZ.anx=10;HZ.seen=0;HZ.floor=1;HZ.total=5;HZ.perk={};HZ.offered={};window.hzCrit=0;HZ.fight=false;HZ.pending=null;HZ.shake=0;clearInterval(exploreTimer);exploreTimer=null;explorePaused=true;eventBusy=false;
- let wrap=g('hzWrap');if(!wrap){wrap=document.createElement('div');wrap.id='hzWrap';wrap.innerHTML=`<div id=hzInfo></div><div id=hzBox><canvas id=hzCv width=${CW} height=${CH}></canvas><canvas id=hzTx></canvas></div><div id=hzStats></div><div id=hzBtns><button id=hzS style=display:none>🔍 뒤지기</button><button id=hzL>귀 기울이기</button><button id=hzX style=display:none>🚪 밖으로 나가기</button><button id=hzB>복도로 돌아가기</button></div><div id=hzMsg></div>`;g('interiorRoom').insertAdjacentElement('afterend',wrap);cvs=g('hzCv');cvs.addEventListener('click',click);g('hzL').onclick=listen;g('hzB').onclick=leave;g('hzS').onclick=interact}
+ let wrap=g('hzWrap');if(!wrap){wrap=document.createElement('div');wrap.id='hzWrap';wrap.innerHTML=`<div id=hzInfo></div><div id=hzBox><canvas id=hzCv width=${CW} height=${CH}></canvas><canvas id=hzTx></canvas></div><div id=hzStats></div><div id=hzBtns><button id=hzS style=display:none>🔍 뒤지기</button><button id=hzL>귀 기울이기</button><button id=hzX style=display:none>🚪 밖으로 나가기</button><button id=hzB>복도로 돌아가기</button></div><div id=hzMsg></div><div id=hzKey>⌨ WASD·방향키 이동 · E 뒤지기 · 아래쪽 끝에서 S를 꾹 누르거나 Esc = 나가기(뒤로)</div>`;g('interiorRoom').insertAdjacentElement('afterend',wrap);cvs=g('hzCv');cvs.addEventListener('click',click);g('hzL').onclick=listen;g('hzB').onclick=leave;g('hzS').onclick=interact}
  wrap.style.display='';cvs=g('hzCv');ctx=cvs.getContext('2d');ctx.imageSmoothingEnabled=false;document.body.classList.add('hzOn');newCorr();prog();say((HZ.house?({housing:'집 안 거실 홀',store:'매장 홀',hospital:'병동 복도',military:'군사 건물 복도',lab:'연구동 복도'}[HZ.hk]||'건물 안 복도'):'병원 복도')+'. 화면을 누르거나 WASD·방향키로 걷고, 문에 닿으면 열린다.');g('sceneTitle').textContent=HZ.house?'📍 '+hkk().t+' 내부':'📍 병원 1층';ensurePerk();if(!HZ.house)offerPerk('수색 시작 · 능력 선택');{const x=g('hzX');if(x&&!x._b){x._b=1;x.onclick=houseLeave}}cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
 function houseLeave(){if(busy()||!HZ.house||HZ.scene!=='corr')return;const seen=HZ.seen,fl=HZ.floor,cb=HZ.exitCb;hzStop();if(cb)cb(seen,fl)}
 window.__hz={enter(seen,cb,key,total,floor,bonus){HZ.hk=key;hzStart(true);HZ.exitCb=cb;HZ.floor=floor||1;HZ.seen=seen||0;HZ.total=key==='lab'?(HZ.floor>1?3:2):(total||4);if(HZ.floor>1)g('sceneTitle').textContent='📍 '+hkk().t+' '+flN();if(bonus){HZ.perk={loot:1};say('잠겨 있던 건물이다. 손타지 않은 물건이 많을 것 같다.')}prog()},stop:()=>hzStop(),pick:(t,b,o)=>{ensurePerk();showPick(t,b,o)},HZ,nc:()=>newCorr(),desc:()=>descend(),get on(){return HZ.on}};
 function hzStop(){HZ.on=false;HZ.house=false;HZ.exitCb=null;for(const k in KS)delete KS[k];cancelAnimationFrame(raf);document.body.classList.remove('hzOn');const w=g('hzWrap');if(w)w.style.display='none'}
 addEventListener('keydown',e=>{if(!HZ.on)return;const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=KM[e.code];if(k){KS[k]=1;e.preventDefault();return}if((e.code==='KeyE'||e.code==='Space')&&!e.repeat){e.preventDefault();interact()}});
+addEventListener('keydown',e=>{if(!HZ.on||e.code!=='Escape'||e.repeat)return;const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;e.preventDefault();exitKey()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)delete KS[k]});addEventListener('blur',()=>{for(const k in KS)delete KS[k]});
 const _re=runExplore;runExplore=function(){if(HZ.on)return;return _re.apply(this,arguments)};
 const _br=beginRegion;beginRegion=function(key){const r=_br.apply(this,arguments);try{hzStop()}catch(e){console.error(e)}return r};
@@ -5678,10 +5681,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0077</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0078</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0077";
+(function(){const $=id=>document.getElementById(id),VER="v18-0078";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
