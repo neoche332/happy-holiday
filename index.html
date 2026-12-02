@@ -2923,7 +2923,7 @@ const wrap=qs('.wrap');if(wrap)wrap.insertBefore(appBar,wrap.firstChild);
 /* ---------- apps ---------- */
 const click=id=>{const b=g(id);if(b)b.click()};
 let appName='';
-function openApp(name,fn){appName=name;hideDesk();try{fn()}catch(e){console.error(e)}window.scrollTo(0,0);updApp()}
+function openApp(name,fn){appName=name;window.__APPN=name;hideDesk();try{window.__pcSync&&window.__pcSync()}catch(e){}try{fn()}catch(e){console.error(e)}window.scrollTo(0,0);updApp()}
 const APPS=window.__APPS=[
  {id:'base',n:'거점 시설',ic:'folder',bg:'🏕️',hide:1,run:()=>openApp('base',()=>click('tMap'))},
  {id:'inv',n:'창고',ic:'box',bg:'',run:()=>openApp('inv',()=>click('tInv'))},
@@ -2983,7 +2983,7 @@ let ntN=0;function notify(title,body,ic,btns){try{if(window.__NOFF&&window.__NOF
  w.querySelector('.bd').addEventListener('click',e=>{if(e.target.dataset.i!=null)winClose(id)});return w}
 
 /* ---------- desktop show/hide ---------- */
-function showDesk(){if(curMode()!=='base')return;document.body.classList.add('dkOn','dkSys');appName='';buildIcons()}
+function showDesk(){if(curMode()!=='base')return;document.body.classList.add('dkOn','dkSys');appName='';window.__APPN='';buildIcons()}
 function hideDesk(){document.body.classList.remove('dkOn');document.body.classList.add('dkSys');g('dkStartM').classList.remove('on')}
 g('dkAppMin').onclick=showDesk;g('dkAppX').onclick=showDesk;
 function updApp(){const t=g('dkAppT');if(!t)return;const m=curMode();appBar.classList.toggle('lock',m!=='base');let s;
@@ -5678,10 +5678,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0074</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0075</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0074";
+(function(){const $=id=>document.getElementById(id),VER="v18-0075";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
@@ -6379,7 +6379,7 @@ $('pcMap').onclick=e=>{const p=e.target.closest('.pin');if(!p)return;selR=p.data
 $('pcDep').onclick=()=>{try{if(selR)localStorage.setItem('hh_pre',selR);else localStorage.removeItem('hh_pre');depart()}catch(e){}};
 try{const k=localStorage.getItem('hh_pre');if(k){localStorage.removeItem('hh_pre');if(mode==='raid'&&typeof REGIONS!=='undefined'&&REGIONS[k])setTimeout(()=>{try{if(!activeRegion)beginRegion(k)}catch(e){console.error(e)}},1800)}}catch(e){}
 $('pcAuto').onclick=()=>{try{openAuto()}catch(e){}};
-const want=()=>{try{return innerWidth>=1100&&innerWidth/innerHeight>=1.1&&(mode==='raid'||mode==='base')&&!document.body.classList.contains('dkOn')&&!document.getElementById('startScr')?.offsetParent}catch(e){return false}};
+const want=()=>{try{return innerWidth>=1100&&innerWidth/innerHeight>=1.1&&(mode==='raid'||(mode==='base'&&window.__APPN!=='base'&&window.__APPN!=='bunker'))&&!document.body.classList.contains('dkOn')&&!document.getElementById('startScr')?.offsetParent}catch(e){return false}};
 function fill(){try{
  const t=$('charStats').innerText.replace(/\s+/g,' '),g=(r)=>{const m=t.match(r);return m?m[1].trim().replace(/(상태|장착)$/,''):'-'};
  const rows=[['부상',g(/부상\s*(\S+)/)],['상태 효과',g(/상태 효과\s*(\S+)/)],['소지 무게',g(/소지 무게\s*([\d.]+ \/ [\d.]+kg)/)],['이동 속도',g(/이동 속도\s*(\d+%)/)]];
@@ -6393,7 +6393,7 @@ function sync(){document.documentElement.style.setProperty('--pz',Math.min(1,inn
   if(on){hudPar=hud.parentNode;hudNext=hud.nextSibling;$('pcHud').appendChild(hud);const st=$('pcSt');document.querySelector('.wrap').appendChild(st);$('inv').appendChild($('pcStor'));$('inv').appendChild($('pcTeamPh'));addEventListener('keydown',e=>{if(!document.body.classList.contains('pcA')||/INPUT|TEXTAREA/.test((e.target||{}).tagName))return;if(e.key==='u'||e.key==='U')$('bUse').click();else if(e.key==='Delete')$('bTrash').click()});$('mapView').insertBefore($('pcMapW'),$('mapView').firstChild);$('mapView').appendChild($('pcGo'));$('mapView').appendChild($('pcInfo'));drawMap();view('map');layout();render();renderCharacter();fill()}
   else{if(hudPar)hudPar.insertBefore(hud,hudNext);view(mode==='base'?'lounge':'map');layout()}
  }catch(e){console.error(e)}}
-addEventListener('resize',sync);setInterval(()=>{try{const hs=document.querySelectorAll('#inv>.head');hs[0]&&hs[0].classList.add('pcH0');hs[1]&&hs[1].classList.add('pcBH');$('inv').style.setProperty('--bagw',(G.bag.cols*CELL+8)+'px');document.body.classList.toggle('pcTeam',!!($('tbox')&&$('tbox').style.display!=='none'))}catch(e){}sync();document.body.classList.toggle('pcBase',on&&mode==='base');if(on)fill()},700);setTimeout(sync,300);
+window.__pcSync=sync;addEventListener('resize',sync);setInterval(()=>{try{const hs=document.querySelectorAll('#inv>.head');hs[0]&&hs[0].classList.add('pcH0');hs[1]&&hs[1].classList.add('pcBH');$('inv').style.setProperty('--bagw',(G.bag.cols*CELL+8)+'px');document.body.classList.toggle('pcTeam',!!($('tbox')&&$('tbox').style.display!=='none'))}catch(e){}sync();document.body.classList.toggle('pcBase',on&&mode==='base');if(on)fill()},700);setTimeout(sync,300);
 })();
 </script>
 </body></html>
