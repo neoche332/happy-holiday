@@ -341,6 +341,12 @@ button.on,button.primary{background:#713744;color:#fff0df;border-color:#d19a91}
 #box::-webkit-scrollbar,#tbox::-webkit-scrollbar{display:block;width:14px}
 #box::-webkit-scrollbar-track,#tbox::-webkit-scrollbar-track{background:#eadfc0;border-left:2px solid #c9423b}
 #box::-webkit-scrollbar-thumb,#tbox::-webkit-scrollbar-thumb{background:#c9423b;border:2px solid #eadfc0}
+@media (max-width:700px){*:has(>.nb){overflow-x:auto!important;max-width:100%;-webkit-overflow-scrolling:touch}.dkW .bd{overflow-x:auto}}
+#achBan{max-width:calc(100vw - 12px);box-sizing:border-box;white-space:normal!important}
+html,body{overflow-x:hidden}
+.eq{flex-wrap:wrap}#storRow>.stCol{flex:0 1 auto!important;max-width:100%;min-width:0}
+@media (max-width:520px){body.dkSys #dkApp{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}}
+.dkW{max-height:calc(100vh - 84px);display:flex!important;flex-direction:column}.dkW>.bd{overflow-y:auto;min-height:0;flex:1 1 auto}.dkW.min{display:none!important}
 </style>
 </head><body><div id="startScr"><div id="stSide"></div><div id="stMap"></div><div id="stLegend"></div><h1 class="tt"><span>HAPPY?</span><span>HOLIDAY</span></h1><svg id="stLights" xmlns="http://www.w3.org/2000/svg"></svg><div class="stsub">SECTOR 07 · 오염지대 탐색 지도</div><div class="sb"><button class="pri" id="stCont">▶ 플레이</button><button class="ghost" id="stNew">새 게임</button></div></div><div class="wrap">
 <h1>🎒 생존 인벤토리</h1>
@@ -761,7 +767,7 @@ if(!ok){snap.forEach(([i,x,y,r])=>Object.assign(i,{x,y,r,grid:'bag'}));toast('�
 $('bRot').onclick=rotate;$('bSend').onclick=send;$('bSort').onclick=sortBag;
 document.addEventListener('dblclick',e=>{const el=e.target.closest('.item');if(el){sel=+el.dataset.id;send()}});
 document.addEventListener('keydown',e=>{if(e.key==='r'||e.key==='R')rotate()});
-function layout(){CELL=Math.max(28,Math.min(44,Math.floor((Math.min(document.documentElement.clientWidth,460)-24-30)/10)));if(window.__CK)CELL=Math.max(24,Math.min(56,Math.round(CELL*window.__CK)));
+function layout(){CELL=Math.max(22,Math.min(44,Math.floor((Math.min(document.documentElement.clientWidth,460)-24-30)/10)));if(window.__CK)CELL=Math.max(24,Math.min(56,Math.round(CELL*window.__CK)));
 document.documentElement.style.setProperty('--c',CELL+'px');for(const k in G){G[k].el.style.width=G[k].cols*CELL+'px';G[k].el.style.height=(k==='box'?15:G[k].rows)*CELL+'px'}render()}
 
 
@@ -2942,8 +2948,8 @@ const APPS=window.__APPS=[
  {id:'tchat',n:'팀 채팅',ic:'tchat',bg:'',run:()=>{try{pxChat.open()}catch(e){}}},
  {id:'farm',n:'텃밭',ic:'sprout',bg:'',run:()=>{try{pxFarm.open()}catch(e){}}},
 ];
-window.__bi=buildIcons;function buildIcons(){const box=g('dkIcons');box.innerHTML='';let saved={};try{saved=JSON.parse(localStorage.getItem('hh_icon_positions')||'{}')}catch(e){}APPS.forEach((a,i)=>{if(a.hide)return;const d=document.createElement('div');d.className='dkI';d.dataset.id=a.id;const ic=document.createElement('div');ic.className='ic';ic.appendChild(a.ic==='pet'?petIcon():ICB.i[a.ic]?bmp(a.ic):pix(a.ic));if(a.bg){const s=document.createElement('i');s.className='bg';s.style.fontStyle='normal';s.textContent=a.bg;ic.appendChild(s)}d.appendChild(ic);const sp=document.createElement('span');sp.textContent=a.n;d.appendChild(sp);
- const pos=saved[a.id];if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.y)){d.style.left=pos.x+'px';d.style.top=pos.y+'px'}else{d.style.left=(6+Math.floor(i/5)*78)+'px';d.style.top=(4+i%5*82)+'px'}
+window.__bi=buildIcons;function buildIcons(){const box=g('dkIcons');box.innerHTML='';let saved={};try{saved=JSON.parse(localStorage.getItem('hh_icon_positions')||'{}')}catch(e){}const bw=box.clientWidth||0,bh=box.clientHeight||0,nVis=APPS.filter(x=>!x.hide).length,colsFit=bw?Math.max(1,Math.floor(bw/78)):99,rowsPer=bh?Math.max(Math.floor(bh/82),Math.ceil(nVis/colsFit),3):5;let vi=-1;APPS.forEach((a,i)=>{if(a.hide)return;vi++;const d=document.createElement('div');d.className='dkI';d.dataset.id=a.id;const ic=document.createElement('div');ic.className='ic';ic.appendChild(a.ic==='pet'?petIcon():ICB.i[a.ic]?bmp(a.ic):pix(a.ic));if(a.bg){const s=document.createElement('i');s.className='bg';s.style.fontStyle='normal';s.textContent=a.bg;ic.appendChild(s)}d.appendChild(ic);const sp=document.createElement('span');sp.textContent=a.n;d.appendChild(sp);
+ const pos=saved[a.id];if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.y)){d.style.left=(bw?Math.max(0,Math.min(pos.x,bw-76)):pos.x)+'px';d.style.top=(bh?Math.max(0,Math.min(pos.y,bh-82)):pos.y)+'px'}else{d.style.left=(6+Math.floor(vi/rowsPer)*78)+'px';d.style.top=(4+vi%rowsPer*82)+'px'}
  let sx=0,sy=0,ox=0,oy=0,dragged=false;
  d.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();sx=e.clientX;sy=e.clientY;ox=d.offsetLeft;oy=d.offsetTop;dragged=false;try{d.setPointerCapture(e.pointerId)}catch(_){}});
  d.addEventListener('pointermove',e=>{if(!d.hasPointerCapture(e.pointerId))return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!dragged&&Math.hypot(dx,dy)<5)return;dragged=true;d.classList.add('moving');const r=box.getBoundingClientRect();let x=ox+dx,y=oy+dy;x=Math.max(0,Math.min(r.width-d.offsetWidth,x));y=Math.max(0,Math.min(r.height-d.offsetHeight,y));d.style.left=x+'px';d.style.top=y+'px'});
@@ -2962,7 +2968,7 @@ function winOpen(id,title,html,o={}){let w=WINS[id];if(w){w.classList.remove('mi
  w=document.createElement('div');w.className='dkW';w.dataset.id=id;w.innerHTML=`<div class="tb"><span class="tt">${title}</span><span class="bt"><i data-b="min">_</i><i data-b="x">✕</i></span></div><div class="bd ${o.cls||''}">${html||''}</div>`;
  g('dkWins').appendChild(w);const W=innerWidth,H=innerHeight,ww=Math.min(o.w||260,W-12);w.style.width=ww+'px';
  let L,T;if(o.center||W<560&&!o.right){L=(W-ww)/2;T=Math.max(34,(H-(o.h||220))/2-20)}else if(o.right){L=W-ww-12;T=o.top||40}else{L=o.left||Math.max(170,(W-ww)/2);T=o.top||60}
- w.style.left=Math.max(4,L)+'px';w.style.top=Math.max(30,T)+'px';WINS[id]=w;w.title0=title;w.onClose=o.onClose;
+ w.style.left=Math.max(4,L)+'px';w.style.top=Math.max(30,Math.min(T,H-260))+'px';w.style.maxHeight=Math.max(200,H-Math.max(30,Math.min(T,H-260))-52)+'px';WINS[id]=w;w.title0=title;w.onClose=o.onClose;
  w.querySelector('.tb .bt').onclick=e=>{const b=e.target.dataset.b;if(b==='x')winClose(id);if(b==='min'){w.classList.add('min');renderTasks()}};
  w.addEventListener('pointerdown',()=>focusW(w));drag(w);focusW(w);renderTasks();return w}
 function winClose(id){const w=WINS[id];if(!w)return;try{w.onClose&&w.onClose()}catch(e){}w.remove();delete WINS[id];renderTasks()}
@@ -5672,10 +5678,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0068</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0074</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0068";
+(function(){const $=id=>document.getElementById(id),VER="v18-0074";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
@@ -6163,7 +6169,7 @@ if(miss.length)console.warn('unknown items',miss)}catch(e){console.error(e)}
 </script>
 <style>
 #setFab{position:fixed;top:6px;right:6px;z-index:60;width:34px;height:34px;border:2px solid #c9423b;background:#fff6e6;color:#c9423b;font-size:18px;line-height:1;cursor:pointer;box-shadow:2px 2px 0 #c9423b;padding:0}
-body.dkOn #setFab{display:none}
+body.dkOn #setFab,body.dkSys #setFab{display:none}
 #setM{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center}
 #setM.on{display:flex}
 .stW{width:min(560px,96vw);max-height:92vh;display:flex;flex-direction:column;background:#fff6e6;border:3px solid #c9423b;box-shadow:6px 6px 0 #c9423b55;color:#4a3a2c;font-size:14px;line-height:1.4}
@@ -6276,8 +6282,8 @@ window.__SETOPEN=openModal;apply();
 </script>
 
 <style>
-body.pcA .wrap{max-width:none!important;width:calc(100vw - 28px);height:calc(100vh - 44px);display:grid;grid-template-columns:760fr 508fr 278fr;grid-template-rows:auto 1fr;column-gap:14px;align-items:stretch}
-body.pcA.pcBase .wrap{height:calc(100vh - 70px)}
+body.pcA .wrap{max-width:none!important;zoom:var(--pz,1);width:calc((100vw - 28px)/var(--pz,1));height:calc((100vh - 44px)/var(--pz,1));display:grid;grid-template-columns:760fr 508fr 278fr;grid-template-rows:auto 1fr;column-gap:14px;align-items:stretch}
+body.pcA.pcBase .wrap{height:calc((100vh - 70px)/var(--pz,1))}
 body.pcA .wrap>.hud{display:none!important}body.pcA #pcSt .hud{display:block!important}
 body.pcA .wrap>*{grid-column:1/-1}
 body.pcA .wrap>.btns.tabs,body.pcA .wrap>.btns.pal{display:none!important}
@@ -6311,7 +6317,7 @@ body.pcA:not(.pcBase) #pcStor{display:block}
 #pcStPop .cols{display:flex;gap:16px;align-items:flex-start}
 #pcStPop h3{margin:0 0 4px;font-size:13px;color:#c9423b}
 #pcStPop .g{position:relative;background-color:#f8f1dc;background-image:linear-gradient(#c9423b22 1px,transparent 1px),linear-gradient(90deg,#c9423b22 1px,transparent 1px);border:2px solid #c9423b88}
-#pcStPop .g div{position:absolute;box-sizing:border-box;border:1px solid #4a3a2c55;font-size:10px;line-height:1.1;overflow:hidden;text-align:center;display:flex;align-items:center;justify-content:center;padding:1px}
+#pcStPop .g .item{pointer-events:auto}#pcStPop .g .item canvas{image-rendering:pixelated}
 #pcGo{display:none;gap:12px;margin-top:8px}body.pcA.pcBase #pcGo{display:flex}body.pcA.pcBase #bRegionReturn{display:none!important}
 #pcGo button{flex:1;height:54px;font-size:18px;border:3px solid #c9423b;background:#fff6e6;color:#c9423b;cursor:pointer}#pcGo button.pri{background:#c9423b!important;color:#fff6e6!important}
 #pcSt{display:none;border:3px solid #c9423b;background:#fff6e6;padding:10px 12px;font-size:13px;color:#4a3a2c}
@@ -6357,12 +6363,13 @@ let on=false,hud=null,hudPar=null,hudNext=null;
 const $=id=>document.getElementById(id);
 const RG=[['housing','주택가','낮은 위험','#2f7a3a',.137,.73],['store','편의점','보통 위험','#2f7a3a',.396,.78],['hospital','병원','높은 위험','#c98a1f',.855,.623],['military','군사시설','높은 위험','#c98a1f',.637,.277],['lab','연구소','극도 위험','#c9423b',.855,.15]];
 const CS=26;
-function gridHtml(arr,cols,rows){const g=['<div class="g" style="width:'+cols*CS+'px;height:'+rows*CS+'px;background-size:'+CS+'px '+CS+'px">'];(arr||[]).forEach(o=>{const d=typeof D!=='undefined'&&D[o.k];if(!d)return;const w=o.r?d[3]:d[2],h=o.r?d[2]:d[3];g.push('<div title="'+d[0]+'" style="left:'+o.x*CS+'px;top:'+o.y*CS+'px;width:'+w*CS+'px;height:'+h*CS+'px;background:'+d[4]+'">'+(w*h>1?d[0]:d[1])+'</div>')});g.push('</div>');return g.join('')}
-function popHtml(){let st=[];try{st=SAVE.stash||[]}catch(e){}
- let tm='<div>팀 창고는 거점에서만 볼 수 있어요</div>';try{const T=window.__TM&&window.__TM.T;if(T&&T.tg){const a=Object.values(T.tg),c=(G.tbox&&G.tbox.cols)||10,r=(G.tbox&&G.tbox.rows)||6;tm=gridHtml(a,c,r)}}catch(e){}
- return '<div class="nt">🔒 보기만 할 수 있어요. 수색 중에는 옮기거나 꺼낼 수 없어요.</div><div class="cols"><div><h3>📦 창고</h3>'+gridHtml(st,G.box.cols,G.box.rows)+'</div><div><h3>🤝 팀 창고</h3>'+tm+'</div></div>'}
+function gridEl(arr,cols,rows){const g=document.createElement('div');g.className='g';g.style.cssText='width:'+cols*CS+'px;height:'+rows*CS+'px;background-size:'+CS+'px '+CS+'px';(arr||[]).forEach(o=>{const d=typeof D!=='undefined'&&D[o.k];if(!d)return;const rr=!!o.r,w=rr?d[3]:d[2],h=rr?d[2]:d[3],e=document.createElement('div');e.className='item';e.title=d[0];e.style.cssText='left:'+o.x*CS+'px;top:'+o.y*CS+'px;width:'+w*CS+'px;height:'+h*CS+'px;cursor:default;background:'+(typeof PAL!=='undefined'&&PAL?'var(--item)':d[4]);try{e.appendChild(sprite({key:o.k,w:d[2],h:d[3],r:rr}))}catch(x){e.textContent=d[1]}g.appendChild(e)});return g}
+function popFill(){let st=[];try{st=SAVE.stash||[]}catch(e){}
+ let tm=document.createElement('div');tm.textContent='팀 창고는 거점에서만 볼 수 있어요';try{const T=window.__TM&&window.__TM.T;if(T&&T.tg){tm=gridEl(Object.values(T.tg),(G.tbox&&G.tbox.cols)||10,(G.tbox&&G.tbox.rows)||6)}}catch(e){}
+ pop.innerHTML='<div class="nt">🔒 보기만 할 수 있어요. 수색 중에는 옮기거나 꺼낼 수 없어요.</div><div class="cols"><div id="pcP1"><h3>📦 창고</h3></div><div id="pcP2"><h3>🤝 팀 창고</h3></div></div>';
+ $('pcP1').appendChild(gridEl(st,G.box.cols,G.box.rows));$('pcP2').appendChild(tm)}
 let popT=null;const pop=$('pcStPop'),bar=$('pcStor');
-const showP=()=>{clearTimeout(popT);pop.innerHTML=popHtml();const r=$('inv').getBoundingClientRect();pop.style.left=Math.max(8,r.left-30)+'px';pop.style.top='50px';pop.style.maxHeight=(innerHeight-70)+'px';pop.style.maxWidth=(innerWidth-r.left-20)+'px';pop.classList.add('on')};
+const showP=()=>{clearTimeout(popT);popFill();const r=$('inv').getBoundingClientRect();pop.style.left=Math.max(8,r.left-30)+'px';pop.style.top='50px';pop.style.maxHeight=(innerHeight-70)+'px';pop.style.maxWidth=(innerWidth-r.left-20)+'px';pop.classList.add('on')};
 const hideP=()=>{popT=setTimeout(()=>pop.classList.remove('on'),180)};
 bar.onmouseenter=showP;bar.onmouseleave=hideP;pop.onmouseenter=()=>clearTimeout(popT);pop.onmouseleave=hideP;
 let selR=null;
@@ -6381,7 +6388,7 @@ function fill(){try{
  const src=$('charPortrait').querySelector('canvas'),dst=$('pcPt');if(src&&dst){const c=dst.getContext('2d');c.clearRect(0,0,16,32);c.drawImage(src,0,0,16,32)}
 }catch(e){}}
 if(typeof render==='function'){const _r=render;render=function(){const r=_r.apply(this,arguments);if(on){try{renderCharacter();fill()}catch(e){}}return r}}
-function sync(){const w=want();if(w===on)return;on=w;document.body.classList.toggle('pcA',on);
+function sync(){document.documentElement.style.setProperty('--pz',Math.min(1,innerWidth/1500).toFixed(3));const w=want();if(w===on)return;on=w;document.body.classList.toggle('pcA',on);
  try{hud=hud||document.querySelector('.wrap>.hud');
   if(on){hudPar=hud.parentNode;hudNext=hud.nextSibling;$('pcHud').appendChild(hud);const st=$('pcSt');document.querySelector('.wrap').appendChild(st);$('inv').appendChild($('pcStor'));$('inv').appendChild($('pcTeamPh'));addEventListener('keydown',e=>{if(!document.body.classList.contains('pcA')||/INPUT|TEXTAREA/.test((e.target||{}).tagName))return;if(e.key==='u'||e.key==='U')$('bUse').click();else if(e.key==='Delete')$('bTrash').click()});$('mapView').insertBefore($('pcMapW'),$('mapView').firstChild);$('mapView').appendChild($('pcGo'));$('mapView').appendChild($('pcInfo'));drawMap();view('map');layout();render();renderCharacter();fill()}
   else{if(hudPar)hudPar.insertBefore(hud,hudNext);view(mode==='base'?'lounge':'map');layout()}
