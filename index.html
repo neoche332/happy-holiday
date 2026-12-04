@@ -2923,7 +2923,7 @@ const wrap=qs('.wrap');if(wrap)wrap.insertBefore(appBar,wrap.firstChild);
 /* ---------- apps ---------- */
 const click=id=>{const b=g(id);if(b)b.click()};
 let appName='';
-function openApp(name,fn){appName=name;window.__APPN=name;hideDesk();try{window.__pcSync&&window.__pcSync()}catch(e){}try{fn()}catch(e){console.error(e)}window.scrollTo(0,0);updApp()}
+function openApp(name,fn){appName=name;window.__APPN=name;hideDesk();try{if(name==='base'||name==='bunker')window.__pcSync&&window.__pcSync()}catch(e){}try{fn()}catch(e){console.error(e)}window.scrollTo(0,0);updApp()}
 const APPS=window.__APPS=[
  {id:'base',n:'거점 시설',ic:'folder',bg:'🏕️',hide:1,run:()=>openApp('base',()=>click('tMap'))},
  {id:'inv',n:'창고',ic:'box',bg:'',run:()=>openApp('inv',()=>click('tInv'))},
@@ -5681,10 +5681,10 @@ window.__RT={run};})();
 #fbM.on{display:flex}#fbM .bx{background:#2a2420;border:3px solid #a08868;padding:12px;width:min(92vw,360px);color:#f0e4d0;font-size:13px}
 #fbM textarea{width:100%;height:100px;box-sizing:border-box;background:#14100e;color:#f0e4d0;border:2px solid #6a5a48;font:13px sans-serif;padding:6px;resize:none}
 #fbM .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}</style>
-<div id="vtag"><span>v18-0078</span><button id="fbOpen">문제 알리기</button></div>
+<div id="vtag"><span>v18-0080</span><button id="fbOpen">문제 알리기</button></div>
 <div id="fbM"><div class="bx"><div style="margin-bottom:6px">어떤 문제였나요? (최대 500자)</div><textarea id="fbTx" maxlength="500" placeholder="언제, 어디서, 무엇을 했더니 어떻게 됐는지"></textarea><div id="fbSt" style="font-size:11px;margin-top:4px;min-height:14px"></div><div class="rw"><button id="fbNo">닫기</button><button id="fbGo">보내기</button></div></div></div>
 <script>
-(function(){const $=id=>document.getElementById(id),VER="v18-0078";
+(function(){const $=id=>document.getElementById(id),VER="v18-0080";
  /* new-version notice */
  if(/^https?:$/.test(location.protocol)){let base=null,hdr=false,lastC=0,shown='';
   const show=v=>{if(shown===v)return;shown=v;let b=document.getElementById('newVer');if(!b){b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#fff8ea;border:3px solid #c9423b;box-shadow:3px 3px 0 #0003;padding:8px 12px;font-size:13px;color:#3a2a20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:94vw';document.body.appendChild(b)}
@@ -6345,7 +6345,7 @@ body.pcA #storRow .head:not(#tboxHead){grid-column:1/-1;grid-row:9;margin-top:8p
 body.pcA #info{grid-column:1/-1;grid-row:12}body.pcA #toast{grid-column:1/-1;grid-row:14}
 body.pcA #inv>.btns{grid-column:1/-1;grid-row:13}
 body.pcA:not(.pcTeam) #inv>.btns{grid-column:2;grid-row:5/span 4;align-self:start;flex-direction:column}
-body.pcA #inv>.btns:not(#tboxBtns){display:none!important}
+body.pcA.pcBase #inv>.btns:not(#tboxBtns){display:none!important}
 #pcTeamPh{display:none;grid-column:2;grid-row:5/span 4;align-self:start;border:2px dashed #c9423b88;background:#f8f1dc;min-height:180px;padding:10px;color:#c9423b;font-size:13px;text-align:center;flex-direction:column;justify-content:center;gap:6px}
 body.pcA.pcBase:not(.pcTeam) #pcTeamPh{display:flex}
 #pcTeamPh small{color:#4a3a2c;opacity:.8;font-size:12px}
@@ -6365,20 +6365,20 @@ html[data-hand="l"] body.pcA .wrap>.sub{grid-column:1/3;grid-row:2;text-align:le
 let on=false,hud=null,hudPar=null,hudNext=null;
 const $=id=>document.getElementById(id);
 const RG=[['housing','주택가','낮은 위험','#2f7a3a',.137,.73],['store','편의점','보통 위험','#2f7a3a',.396,.78],['hospital','병원','높은 위험','#c98a1f',.855,.623],['military','군사시설','높은 위험','#c98a1f',.637,.277],['lab','연구소','극도 위험','#c9423b',.855,.15]];
-const CS=26;
+let CS=26;
 function gridEl(arr,cols,rows){const g=document.createElement('div');g.className='g';g.style.cssText='width:'+cols*CS+'px;height:'+rows*CS+'px;background-size:'+CS+'px '+CS+'px';(arr||[]).forEach(o=>{const d=typeof D!=='undefined'&&D[o.k];if(!d)return;const rr=!!o.r,w=rr?d[3]:d[2],h=rr?d[2]:d[3],e=document.createElement('div');e.className='item';e.title=d[0];e.style.cssText='left:'+o.x*CS+'px;top:'+o.y*CS+'px;width:'+w*CS+'px;height:'+h*CS+'px;cursor:default;background:'+(typeof PAL!=='undefined'&&PAL?'var(--item)':d[4]);try{e.appendChild(sprite({key:o.k,w:d[2],h:d[3],r:rr}))}catch(x){e.textContent=d[1]}e.removeAttribute('title');e.onmouseenter=()=>{try{const P=window.__POP,x=P.extra?P.extra(o.k):'';P.showFor(e,'<span class="pn">'+d[1]+' '+d[0]+' · '+d[2]+'×'+d[3]+' · '+d[5]+'kg'+(o.m?' · 탄창 '+o.m:'')+'</span>'+(x?'<div class="pf">'+x+'</div>':''))}catch(er){}};e.onmouseleave=()=>{try{window.__POP.hide()}catch(er){}};g.appendChild(e)});return g}
 function popFill(){let st=[];try{st=SAVE.stash||[]}catch(e){}
  let tm=document.createElement('div');tm.textContent='팀 창고는 거점에서만 볼 수 있어요';try{const T=window.__TM&&window.__TM.T;if(T&&T.tg){tm=gridEl(Object.values(T.tg),(G.tbox&&G.tbox.cols)||10,(G.tbox&&G.tbox.rows)||6)}}catch(e){}
  pop.innerHTML='<div class="nt">🔒 보기만 할 수 있어요. 수색 중에는 옮기거나 꺼낼 수 없어요.</div><div class="cols"><div id="pcP1"><h3>📦 창고</h3></div><div id="pcP2"><h3>🤝 팀 창고</h3></div></div>';
  $('pcP1').appendChild(gridEl(st,G.box.cols,G.box.rows));$('pcP2').appendChild(tm)}
 let popT=null;const pop=$('pcStPop'),bar=$('pcStor');
-const showP=()=>{clearTimeout(popT);popFill();const r=$('inv').getBoundingClientRect();pop.style.left=Math.max(8,r.left-30)+'px';pop.style.top='50px';pop.style.maxHeight=(innerHeight-70)+'px';pop.style.maxWidth=(innerWidth-r.left-20)+'px';pop.classList.add('on')};
+const showP=()=>{clearTimeout(popT);CS=Math.max(12,Math.min(26,Math.floor((innerHeight-175)/26)));popFill();const r=$('inv').getBoundingClientRect();pop.style.left=Math.max(8,r.left-30)+'px';pop.style.top='50px';pop.style.maxHeight=(innerHeight-70)+'px';pop.style.maxWidth=(innerWidth-r.left-20)+'px';pop.classList.add('on')};
 const hideP=()=>{popT=setTimeout(()=>pop.classList.remove('on'),180)};
 bar.onmouseenter=showP;bar.onmouseleave=hideP;pop.onmouseenter=()=>clearTimeout(popT);pop.onmouseleave=hideP;
 let selR=null;
-function drawMap(){const m=$('pcMap');if(!m)return;m.innerHTML='<i style="left:8%;top:12%;width:170px;height:90px"></i><i style="left:35%;top:8%;width:180px;height:90px"></i><i style="left:18%;top:45%;width:180px;height:90px"></i><i style="left:62%;top:50%;width:180px;height:90px"></i><div class="rd" style="left:13%;top:97%;width:46%;transform:rotate(-12deg)"></div><div class="tt">HAPPY?<br>HOLIDAY</div><div class="st">START</div>'+RG.map((r,i)=>'<div class="pin'+(selR===r[0]?' on':'')+'" data-k="'+r[0]+'" style="left:'+r[4]*100+'%;top:'+r[5]*100+'%"><u>'+(i+1)+'</u><b>'+r[1]+'</b><em style="background:'+r[3]+'">'+r[2]+'</em></div>').join('');
+function drawMap(){const m=$('pcMap');if(!m)return;m.innerHTML='<i style="left:8%;top:12%;width:170px;height:90px"></i><i style="left:35%;top:8%;width:180px;height:90px"></i><i style="left:18%;top:45%;width:180px;height:90px"></i><i style="left:62%;top:50%;width:180px;height:90px"></i><div class="rd" style="left:13%;top:97%;width:46%;transform:rotate(-12deg)"></div><div class="tt">HAPPY?<br>HOLIDAY</div><div class="st">START</div>'+RG.map((r,i)=>{const lk=window.__LV?__LV.lockOf(r[0]):0;return '<div class="pin'+(selR===r[0]?' on':'')+(lk?' lk':'')+'" data-k="'+r[0]+'" style="left:'+r[4]*100+'%;top:'+r[5]*100+'%"><u>'+(i+1)+'</u><b>'+r[1]+'</b><em style="background:'+(lk?'#7a6a60':r[3])+'">'+(lk?'🔒 Lv.'+lk:r[2])+'</em></div>'}).join('');
  const r=RG.find(x=>x[0]===selR),R=typeof REGIONS!=='undefined'&&REGIONS[selR];$('pcInfo').textContent=r?'선택: '+(RG.indexOf(r)+1)+'. '+r[1]+' · 위험 '+(R?R.risk:r[2])+' · 파티: 혼자 가기':'수색할 지역을 눌러 고르세요. (고르지 않고 출발하면 출발 후에 고를 수 있어요)'}
-$('pcMap').onclick=e=>{const p=e.target.closest('.pin');if(!p)return;selR=p.dataset.k;drawMap()};
+$('pcMap').onclick=e=>{const p=e.target.closest('.pin');if(!p)return;const lk=window.__LV?__LV.lockOf(p.dataset.k):0;if(lk){try{toast('🔒 Lv.'+lk+'부터 갈 수 있어요')}catch(x){}return}selR=p.dataset.k;drawMap()};
 $('pcDep').onclick=()=>{try{if(selR)localStorage.setItem('hh_pre',selR);else localStorage.removeItem('hh_pre');depart()}catch(e){}};
 try{const k=localStorage.getItem('hh_pre');if(k){localStorage.removeItem('hh_pre');if(mode==='raid'&&typeof REGIONS!=='undefined'&&REGIONS[k])setTimeout(()=>{try{if(!activeRegion)beginRegion(k)}catch(e){console.error(e)}},1800)}}catch(e){}
 $('pcAuto').onclick=()=>{try{openAuto()}catch(e){}};
@@ -6396,7 +6396,106 @@ function sync(){document.documentElement.style.setProperty('--pz',Math.min(1,inn
   if(on){hudPar=hud.parentNode;hudNext=hud.nextSibling;$('pcHud').appendChild(hud);const st=$('pcSt');document.querySelector('.wrap').appendChild(st);$('inv').appendChild($('pcStor'));$('inv').appendChild($('pcTeamPh'));addEventListener('keydown',e=>{if(!document.body.classList.contains('pcA')||/INPUT|TEXTAREA/.test((e.target||{}).tagName))return;if(e.key==='u'||e.key==='U')$('bUse').click();else if(e.key==='Delete')$('bTrash').click()});$('mapView').insertBefore($('pcMapW'),$('mapView').firstChild);$('mapView').appendChild($('pcGo'));$('mapView').appendChild($('pcInfo'));drawMap();view('map');layout();render();renderCharacter();fill()}
   else{if(hudPar)hudPar.insertBefore(hud,hudNext);view(mode==='base'?'lounge':'map');layout()}
  }catch(e){console.error(e)}}
+function fitHz(){try{const w=document.getElementById('hzWrap'),mv=$('mapView'),bx=document.getElementById('hzBox');if(!on||!w||!bx||!w.offsetParent||mode!=='raid'){if(w)w.style.maxWidth='';return}w.style.maxWidth='none';const full=bx.offsetWidth;const ex=mv.scrollHeight-mv.clientHeight+80;const nw=Math.floor((full-ex*1.25)/10)*10;w.style.maxWidth=nw>=full?'none':Math.max(280,nw)+'px'}catch(e){}}
+window.__pcFit=fitHz;addEventListener('resize',fitHz);setInterval(fitHz,500);
 window.__pcSync=sync;addEventListener('resize',sync);setInterval(()=>{try{const hs=document.querySelectorAll('#inv>.head');hs[0]&&hs[0].classList.add('pcH0');hs[1]&&hs[1].classList.add('pcBH');$('inv').style.setProperty('--bagw',(G.bag.cols*CELL+8)+'px');document.body.classList.toggle('pcTeam',!!($('tbox')&&$('tbox').style.display!=='none'))}catch(e){}sync();document.body.classList.toggle('pcBase',on&&mode==='base');if(on)fill()},700);setTimeout(sync,300);
+})();
+</script>
+<style id="lvCss">
+.lvBar{display:flex;align-items:center;gap:8px;margin:6px 0 8px;padding:5px 8px;border:2px solid #c9423b;background:#fff6e6;color:#4a3a2c;font-size:12px;cursor:pointer;position:relative;flex-wrap:wrap}
+.lvBar b{font-weight:400;color:#c9423b;white-space:nowrap}
+.lvBar .lvT{flex:1 1 60px;min-width:50px;height:8px;border:2px solid #c9423b;background:#f3e6c8;position:relative}
+.lvBar .lvT i{position:absolute;left:0;top:0;bottom:0;background:#d6a34a}
+.lvBar small{opacity:.75;white-space:nowrap}
+.lvBar em{font-style:normal;background:#c9423b;color:#fff6e6;padding:0 5px;display:none}
+.lvBar.sp em{display:inline}
+.lvBar .lvP{position:absolute;right:6px;top:-9px;background:#2f7a3a;color:#fff;padding:0 5px;font-size:11px;display:none}
+#lvM{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center}
+#lvM.on{display:flex}
+#lvM .lvW{width:min(420px,96vw);max-height:92vh;display:flex;flex-direction:column;background:#fff6e6;border:3px solid #c9423b;box-shadow:6px 6px 0 #c9423b55;color:#4a3a2c;font-size:13px;line-height:1.45}
+#lvM .tb{background:#c9423b;color:#fff6e6;padding:6px 12px;display:flex;justify-content:space-between}
+#lvM .tb i{font-style:normal;cursor:pointer;padding:0 4px}
+#lvM .bd{padding:10px 12px;overflow:auto}
+#lvM .big{font-size:20px;color:#c9423b}
+#lvM .trk{height:12px;border:2px solid #c9423b;background:#f3e6c8;position:relative;margin:4px 0}
+#lvM .trk i{position:absolute;left:0;top:0;bottom:0;background:#d6a34a}
+#lvM h4{margin:12px 0 4px;font-weight:400;color:#c9423b;font-size:13px}
+#lvM .sk{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #c9423b55}
+#lvM .sk div{flex:1;min-width:0}#lvM .sk small{display:block;opacity:.75;font-size:11px}
+#lvM .sk b{font-weight:400}
+#lvM .pips{letter-spacing:2px;color:#c9423b}
+#lvM button{width:44px;flex:0 0 44px;font:inherit;border:2px solid #c9423b;background:#fff6e6;color:#c9423b;padding:2px 10px;cursor:pointer;min-height:0;box-shadow:none}
+#lvM button:disabled{opacity:.35;cursor:default}
+#lvM .ul{display:flex;justify-content:space-between;padding:2px 0}
+#lvM .ul.ok{color:#2f7a3a}
+#lvM .src{font-size:11px;opacity:.75;margin-top:8px}
+#lvUp{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:9200;display:none;padding:10px 18px;border:3px solid #c9423b;background:#fff6e6;color:#4a3a2c;box-shadow:6px 6px 0 #c9423b55;text-align:center;font-size:14px;line-height:1.5;pointer-events:none;max-width:92vw}
+#lvUp b{display:block;font-weight:400;color:#c9423b;font-size:20px}
+.map-pin.lvLk{filter:grayscale(.85) opacity(.8)}
+.map-pin .lvTag{position:absolute;right:-4px;top:-9px;font-size:10px;background:#c9423b;color:#fff;padding:0 4px;white-space:nowrap;font-style:normal;z-index:3}
+#pcMap .pin.lk{filter:grayscale(.85) opacity(.8)}
+</style>
+<div id="lvM"><div class="lvW"><div class="tb"><span>⭐ 레벨 · 스킬</span><i id="lvX">✕</i></div><div class="bd" id="lvBd"></div></div></div>
+<div id="lvUp"></div>
+<script>
+(()=>{
+const MAXL=10,need=l=>50+30*(l-1);
+const SKL={forage:['생존 본능','🍖','허기·갈증이 줄어드는 속도 -10%'],endure:['지구력','💪','피로가 쌓이는 속도 -10%'],swift:['가벼운 발','👟','이동 속도 +4%'],aid:['응급 처치','🩹','출혈·상처 감염으로 잃는 체력 -10%']};
+const UNL={hospital:3,military:5,lab:7},RXP={housing:25,store:30,hospital:45,military:55,lab:65};
+const RN=k=>{try{return REGIONS[k].name}catch(e){return k}};
+const facSum=()=>{try{return Object.values(SAVE.facilities||{}).reduce((a,b)=>a+(+b||0),0)+((SAVE.bunker&&SAVE.bunker.level)|0)}catch(e){return 0}};
+const ckSum=()=>{try{return Object.values((SAVE.cook&&SAVE.cook.made)||{}).reduce((a,b)=>a+(+b||0),0)}catch(e){return 0}};
+const esc0=()=>{try{return(SAVE.record&&SAVE.record.escapes)|0}catch(e){return 0}};
+function L(){if(!SAVE.lvl||typeof SAVE.lvl!=='object')SAVE.lvl={xp:0,lv:1,sp:0,sk:{},esc:0,ck:0,init:0};const l=SAVE.lvl;l.sk=l.sk||{};if(!l.lv)l.lv=1;if(!l.init){l.init=1;l.esc=esc0();l.ck=ckSum();grant(l,esc0()*30+facSum()*15+l.ck*8)}return l}
+function grant(l,n){l.xp=(l.xp|0)+n;const up=[];while(l.lv<MAXL&&l.xp>=need(l.lv)){l.xp-=need(l.lv);l.lv++;l.sp=(l.sp|0)+1;up.push(l.lv)}if(l.lv>=MAXL)l.xp=0;return up}
+const rk=k=>(L().sk[k]|0);
+let pillT=null;
+function add(n,q){const l=L(),b=l.lv,up=grant(l,n);try{sv()}catch(e){}ui();if(q)return;flash(n);if(up.length)announce(up)}
+function flash(n){document.querySelectorAll('.lvBar').forEach(b=>{let p=b.querySelector('.lvP');if(!p){p=document.createElement('span');p.className='lvP';b.appendChild(p)}p.textContent='+'+n+' XP';p.style.display='block';clearTimeout(p._t);p._t=setTimeout(()=>p.style.display='none',1400)})}
+function announce(up){const lv=up[up.length-1],u=Object.entries(UNL).filter(([k,v])=>up.indexOf(v)>=0).map(([k])=>RN(k));const e=document.getElementById('lvUp');e.innerHTML='<b>⭐ 레벨 업! Lv.'+lv+'</b>스킬 포인트 +'+up.length+(u.length?'<br>🔓 '+u.join(', ')+' 해금!':'');e.style.display='block';clearTimeout(announce.t);announce.t=setTimeout(()=>e.style.display='none',3200);try{window.beep&&0}catch(x){}}
+const lockOf=k=>{const n=UNL[k]||0;return n&&L().lv<n?n:0};
+function ui(){const l=L(),pct=l.lv>=MAXL?100:Math.round(l.xp/need(l.lv)*100);
+ document.querySelectorAll('.lvBar').forEach(b=>{b.classList.toggle('sp',l.sp>0);b.querySelector('b').textContent='⭐ Lv.'+l.lv;b.querySelector('.lvT i').style.width=pct+'%';b.querySelector('small').textContent=l.lv>=MAXL?'MAX':l.xp+' / '+need(l.lv);b.querySelector('em').textContent='스킬 +'+l.sp});
+ document.querySelectorAll('.map-pin[data-region]').forEach(p=>{const n=lockOf(p.dataset.region);p.classList.toggle('lvLk',!!n);let t=p.querySelector('.lvTag');if(n){if(!t){t=document.createElement('i');t.className='lvTag';p.appendChild(t)}t.textContent='🔒 Lv.'+n}else if(t)t.remove()});
+ if(document.getElementById('lvM').classList.contains('on'))paintM()}
+function mkBar(host,after){if(!host||host.querySelector('.lvBar'))return;const b=document.createElement('div');b.className='lvBar';b.innerHTML='<b></b><span class="lvT"><i></i></span><small></small><em></em>';b.onclick=openM;if(after&&after.parentNode===host)after.insertAdjacentElement('afterend',b);else host.insertBefore(b,host.firstChild)}
+function bars(){const cv=document.getElementById('charView'),ps=document.getElementById('pcSt');if(cv)mkBar(cv,cv.querySelector('h2'));if(ps)mkBar(ps,ps.querySelector('h2'))}
+function paintM(){const l=L(),pct=l.lv>=MAXL?100:Math.round(l.xp/need(l.lv)*100);
+ let h='<div class="big">Lv.'+l.lv+(l.lv>=MAXL?' (MAX)':'')+'</div><div class="trk"><i style="width:'+pct+'%"></i></div><div>'+(l.lv>=MAXL?'최고 레벨이에요':'경험치 '+l.xp+' / '+need(l.lv))+' · 남은 스킬 포인트 <b style="color:#c9423b">'+l.sp+'</b></div><h4>스킬 (최대 3랭크)</h4>';
+ for(const k in SKL){const s=SKL[k],r=rk(k);h+='<div class="sk"><span style="font-size:20px">'+s[1]+'</span><div><b>'+s[0]+'</b> <span class="pips">'+'●'.repeat(r)+'○'.repeat(3-r)+'</span><small>'+s[2]+'</small></div><button data-k="'+k+'"'+(l.sp>0&&r<3?'':' disabled')+'>+</button></div>'}
+ h+='<h4>해금</h4>'+Object.entries(UNL).map(([k,n])=>'<div class="ul'+(l.lv>=n?' ok':'')+'"><span>'+RN(k)+' 수색</span><span>'+(l.lv>=n?'✓ 해금됨':'🔒 Lv.'+n)+'</span></div>').join('');
+ h+='<div class="src">경험치: 탈출 성공 25~65(지역이 위험할수록 많이) · 전투 8 · 제작 6 · 요리 8 · 거점 시설 15 · 가구 뒤지기 2<br>수색 중 쓰러져도 레벨과 경험치는 그대로예요.</div>';
+ document.getElementById('lvBd').innerHTML=h}
+function openM(){paintM();document.getElementById('lvM').classList.add('on')}
+document.getElementById('lvX').onclick=()=>document.getElementById('lvM').classList.remove('on');
+document.getElementById('lvM').addEventListener('pointerdown',e=>{if(e.target.id==='lvM')e.currentTarget.classList.remove('on')});
+document.getElementById('lvBd').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;const l=L();if(l.sp<1||rk(k)>=3)return;l.sp--;l.sk[k]=rk(k)+1;try{sv()}catch(x){}ui();paintM()};
+addEventListener('keydown',e=>{if(e.code==='Escape'&&document.getElementById('lvM').classList.contains('on')){e.stopImmediatePropagation();document.getElementById('lvM').classList.remove('on')}},true);
+window.__LV={lockOf,add,rk,L,need,open:openM,UNL};
+/* ---------- XP hooks ---------- */
+try{const _w=win;win=function(){let ok=false,key='';try{ok=mode==='raid'||!!activeRegion;for(const k in REGIONS)if(REGIONS[k]===activeRegion)key=k}catch(e){}const r=_w.apply(this,arguments);try{if(ok){L().esc=esc0();add(RXP[key]||30)}}catch(e){console.error(e)}return r}}catch(e){console.error(e)}
+try{const _f=finishFight;finishFight=function(){let had=false;try{had=!!enemy}catch(e){}const r=_f.apply(this,arguments);try{if(had)add(8)}catch(e){}return r}}catch(e){console.error(e)}
+try{const _u=upgradeFacility;upgradeFacility=function(){const s=facSum();const r=_u.apply(this,arguments);try{if(facSum()>s)add(15)}catch(e){}return r}}catch(e){console.error(e)}
+try{const _u=expandBunker;expandBunker=function(){const s=facSum();const r=_u.apply(this,arguments);try{if(facSum()>s)add(15)}catch(e){}return r}}catch(e){console.error(e)}
+for(const fn of ['craftF','craftMed']){try{const _c=window[fn]||eval(fn);const w=function(k){let c0=0;try{c0=stashCount(k)}catch(e){}const r=_c.apply(this,arguments);try{if(stashCount(k)>c0)add(6)}catch(e){}return r};if(fn==='craftF')craftF=w;else craftMed=w}catch(e){console.error(e)}}
+/* ---------- skills ---------- */
+try{const _tk=tick;let fl=null;tick=function(){let f0=0,w0=0,h0=0;try{f0=S.food;w0=S.water;h0=S.hp}catch(e){}const r=_tk.apply(this,arguments);try{const l=L();const a=l.sk.forage|0,e=l.sk.endure|0,c=l.sk.aid|0;
+ if(a){const df=f0-S.food,dw=w0-S.water;if(df>0)S.food=Math.min(100,S.food+df*.1*a);if(dw>0)S.water=Math.min(100,S.water+dw*.1*a)}
+ if(e&&fl!=null){const d=S.fatigue-fl;if(d>0&&d<=6)S.fatigue-=d*.1*e}
+ if(c&&(S.bleeding>0||S.woundInfection>=50)){const dh=h0-S.hp;if(dh>0&&dh<2)S.hp=Math.min(100,S.hp+dh*.1*c)}
+ fl=S.fatigue}catch(e){}return r}}catch(e){console.error(e)}
+try{const _ms=moveSpeed;moveSpeed=function(){let v=_ms.apply(this,arguments);try{const s=rk('swift');if(s)v*=1+.04*s}catch(e){}return v}}catch(e){console.error(e)}
+/* ---------- gates ---------- */
+try{const _br=beginRegion;beginRegion=function(key){const n=lockOf(key);if(n){try{toast('🔒 Lv.'+n+'부터 '+RN(key)+'에 갈 수 있어요')}catch(e){}return}return _br.apply(this,arguments)}}catch(e){console.error(e)}
+try{const _oa=window.openAuto;window.openAuto=function(){const r=_oa.apply(this,arguments);try{const s=document.getElementById('aqR');if(s){[...s.options].forEach(o=>{const n=lockOf(o.value);if(n){o.disabled=true;o.textContent='🔒 Lv.'+n+' · '+RN(o.value)}});if(s.selectedOptions[0]&&s.selectedOptions[0].disabled){const f=[...s.options].find(o=>!o.disabled);if(f)s.value=f.value}}}catch(e){}return r}}catch(e){console.error(e)}
+/* ---------- polling (auto raid / cooking / interior search) ---------- */
+setInterval(()=>{try{const l=L();const e=esc0();if(e>l.esc){const d=e-l.esc;l.esc=e;add(d*30)}else if(e<l.esc)l.esc=e;
+ const c=ckSum();if(c>l.ck){const d=c-l.ck;l.ck=c;add(d*8)}else if(c<l.ck)l.ck=c;
+ const z=window.__hz;if(z&&z.on&&z.HZ&&z.HZ.room&&z.HZ.room.items){for(const it of z.HZ.room.items){if(it.done&&!it._xp){it._xp=1;add(2)}}}
+ bars()}catch(e){}},500);
+/* desktop app */
+try{const AP=window.__APPS;if(AP&&!AP.find(a=>a.id==='lv')){AP.push({id:'lv',n:'레벨',ic:'folder',bg:'⭐',run:openM});window.__bi&&window.__bi()}}catch(e){console.error(e)}
+bars();ui();
 })();
 </script>
 </body></html>
